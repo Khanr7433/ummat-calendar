@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <!-- Background: fitStart aligns to Top-Left. adjustViewBounds shrinks height to match aspect ratio. -->
+    <ImageView
+        android:id="@+id/widget_background_image"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:src="@drawable/widget_background"
+        android:scaleType="fitStart"
+        android:adjustViewBounds="true"
+        android:contentDescription="Background" />
+
+    <!-- Content: Anchored to the ImageView bounds. Layout is strictly 1:1 matching image. -->
+    <LinearLayout
+        android:id="@+id/widget_content_container"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_alignLeft="@id/widget_background_image"
+        android:layout_alignTop="@id/widget_background_image"
+        android:layout_alignRight="@id/widget_background_image"
+        android:layout_alignBottom="@id/widget_background_image"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/widget_top_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="-- -- --"
+            android:textColor="#FFFFFF"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:layout_marginBottom="0dp"/>
+
+        <TextView
+            android:id="@+id/widget_hijri_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="-- -- --"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:layout_marginBottom="0dp"/>
+
+        <TextClock
+            android:id="@+id/widget_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="hh:mm"
+            android:format24Hour="kk:mm"
+            android:textColor="#FFFFFF"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:ellipsize="none"
+            android:includeFontPadding="false"
+            android:layout_marginBottom="0dp"/>
+
+        <TextView
+            android:id="@+id/widget_bottom_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ummat Calendar"
+            android:textColor="#CCCCCC"
+            android:textSize="9sp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"/>
+
+    </LinearLayout>
+
+</RelativeLayout>
