@@ -1,12 +1,20 @@
+// @ts-check
+
 import { useCallback, useState } from "react";
 import DailyNotificationService from "../services/DailyNotificationService";
 
+/**
+ * @typedef {{isEnabled: boolean, date: number, useLocation: boolean}} DailyNotificationSettings
+ */
+
 export function useDailyNotificationSettings() {
-  const [dailyNotificationSettings, setDailyNotificationSettings] = useState({
-    isEnabled: true,
-    date: new Date().setHours(8, 0, 0, 0),
-    useLocation: false,
-  });
+  const [dailyNotificationSettings, setDailyNotificationSettings] = useState(
+    /** @type {DailyNotificationSettings} */ ({
+      isEnabled: true,
+      date: new Date().setHours(8, 0, 0, 0),
+      useLocation: false,
+    }),
+  );
 
   const loadDailyNotificationSettings = useCallback(async () => {
     await DailyNotificationService.loadSettings();
@@ -21,6 +29,9 @@ export function useDailyNotificationSettings() {
   }, []);
 
   const updateDailyNotificationSettings = useCallback(
+    /**
+     * @param {Partial<DailyNotificationSettings>} settings
+     */
     async (settings) => {
       const newSettings = { ...dailyNotificationSettings, ...settings };
       setDailyNotificationSettings(newSettings);

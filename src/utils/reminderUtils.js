@@ -1,5 +1,15 @@
+// @ts-check
+
 import { ALERT_TYPES } from "../constants/reminderConfig";
 
+/**
+ * @typedef {{date: string | number}} ReminderWithDate
+ */
+
+/**
+ * @param {unknown} alertType
+ * @returns {number}
+ */
 export const getAlertOffset = (alertType) => {
   if (typeof alertType !== "string") return 0;
   if (alertType === ALERT_TYPES.AT_TIME) return 0;
@@ -14,6 +24,10 @@ export const getAlertOffset = (alertType) => {
   return 0;
 };
 
+/**
+ * @param {string} alert
+ * @returns {string}
+ */
 export const getAlertLabel = (alert) => {
   if (alert === ALERT_TYPES.AT_TIME) return "At time";
   if (alert === ALERT_TYPES.ONE_DAY_BEFORE) return "1 day before";
@@ -24,6 +38,11 @@ export const getAlertLabel = (alert) => {
   return "";
 };
 
+/**
+ * @template {ReminderWithDate} T
+ * @param {T[]} reminders
+ * @returns {T[]}
+ */
 export const sortReminders = (reminders) => {
   const now = new Date();
   return [...reminders].sort((a, b) => {
@@ -33,12 +52,16 @@ export const sortReminders = (reminders) => {
     const isExpiredB = dateB < now;
 
     if (isExpiredA === isExpiredB) {
-      return dateA - dateB;
+      return dateA.getTime() - dateB.getTime();
     }
     return isExpiredA ? 1 : -1;
   });
 };
 
+/**
+ * @param {string | number} date
+ * @returns {string}
+ */
 export const formatReminderTime = (date) => {
   return new Date(date).toLocaleString("en-GB", {
     day: "2-digit",

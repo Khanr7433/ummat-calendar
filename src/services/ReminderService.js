@@ -1,3 +1,5 @@
+// @ts-check
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NotificationManager from "./NotificationManager";
 import { REMINDER_CONFIG, ALERT_TYPES } from "../constants/reminderConfig";
@@ -6,8 +8,42 @@ const { STORAGE_KEY } = REMINDER_CONFIG;
 
 import { getAlertOffset } from "../utils/reminderUtils";
 
+/**
+ * @typedef {{
+ *   id: string,
+ *   title: string,
+ *   description?: string,
+ *   date: string,
+ *   snoozeMinutes?: number,
+ *   soundId?: string,
+ *   alerts?: string[],
+ *   notificationIds?: string[],
+ *   notificationId?: string | null
+ * }} Reminder
+ */
+
+/**
+ * @typedef {Omit<Reminder, "id" | "notificationIds" | "notificationId">} ReminderInput
+ */
+
+/**
+ * @typedef {{
+ *   title: string | null,
+ *   body?: string | null,
+ *   data?: {id?: string | number, snoozeMinutes?: string | number, soundId?: string}
+ * }} ReminderNotificationContent
+ */
+
+/**
+ * @typedef {Error & {errors?: unknown[], originalError?: Error, cleanupError?: unknown}} ReminderOperationError
+ */
+
+/**
+ * @returns {Promise<Reminder[]>}
+ */
 async function readRemindersFromStorage() {
   const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
+  /** @type {Reminder[]} */
   const data = jsonValue != null ? JSON.parse(jsonValue) : [];
 
   return data.map((reminder) => ({
@@ -19,7 +55,12 @@ async function readRemindersFromStorage() {
   }));
 }
 
+/**
+ * @param {string[]} notificationIds
+ * @returns {Promise<void>}
+ */
 async function cancelNotifications(notificationIds) {
+  /** @type {unknown[]} */
   const errors = [];
   for (const notificationId of new Set(notificationIds.filter(Boolean))) {
     try {
@@ -30,6 +71,7 @@ async function cancelNotifications(notificationIds) {
   }
 
   if (errors.length > 0) {
+    /** @type {ReminderOperationError} */
     const error = new Error(
       `Failed to cancel ${errors.length} reminder notification(s)`,
     );
@@ -38,7 +80,14 @@ async function cancelNotifications(notificationIds) {
   }
 }
 
+/**
+ * @param {string[]} notificationIds
+ * @param {unknown} cause
+ * @returns {Promise<never>}
+ */
 async function rollbackScheduledNotifications(notificationIds, cause) {
+  const causeError =
+    cause instanceof Error ? cause : new Error(String(cause));
   try {
     await cancelNotifications(notificationIds);
   } catch (cleanupError) {
@@ -46,18 +95,22 @@ async function rollbackScheduledNotifications(notificationIds, cause) {
       "Failed to cancel newly scheduled notifications after reminder failure",
       cleanupError,
     );
+    /** @type {ReminderOperationError} */
     const error = new Error(
-      `${cause.message || "Reminder operation failed"}; newly scheduled notifications could not all be cancelled`,
+      `${causeError.message || "Reminder operation failed"}; newly scheduled notifications could not all be cancelled`,
     );
-    error.originalError = cause;
+    error.originalError = causeError;
     error.cleanupError = cleanupError;
     throw error;
   }
 
-  throw cause;
+  throw causeError;
 }
 
 export const ReminderService = {
+  /**
+   * @returns {Promise<Reminder[]>}
+   */
   async getReminders() {
     try {
       return await readRemindersFromStorage();
@@ -67,6 +120,10 @@ export const ReminderService = {
     }
   },
 
+  /**
+   * @param {string | undefined} soundId
+   * @returns {string}
+   */
   getChannelIdForSound(soundId) {
     const validSound =
       REMINDER_CONFIG.SOUNDS.find((s) => s.id === soundId) ||
@@ -74,6 +131,12 @@ export const ReminderService = {
     return `${REMINDER_CONFIG.CHANNEL_PREFIX}${validSound.id}`;
   },
 
+  /**
+   * @param {Reminder} reminder
+   * @param {Date} [now]
+   * @param {string[]} [scheduledNotificationIds]
+   * @returns {Promise<{alerts: string[], notificationIds: string[]}>}
+   */
   async scheduleAlertsForReminder(
     reminder,
     now = new Date(),
@@ -112,7 +175,12 @@ export const ReminderService = {
     return { alerts, notificationIds };
   },
 
+  /**
+   * @param {ReminderInput} reminder
+   * @returns {Promise<Reminder>}
+   */
   async addReminder(reminder) {
+    /** @type {string[]} */
     const scheduledNotificationIds = [];
     try {
       const hasPermission = await NotificationManager.requestPermissions();
@@ -144,13 +212,20 @@ export const ReminderService = {
       return newReminder;
     } catch (e) {
       console.error("Error adding reminder", e);
-      await rollbackScheduledNotifications(scheduledNotificationIds, e);
+      return await rollbackScheduledNotifications(scheduledNotificationIds, e);
     }
   },
 
+  /**
+   * @param {Reminder} reminder
+   * @returns {Promise<Reminder>}
+   */
   async updateReminder(reminder) {
+    /** @type {string[]} */
     const scheduledNotificationIds = [];
+    /** @type {Reminder | undefined} */
     let updatedReminder;
+    /** @type {string[]} */
     let oldNotificationIds = [];
 
     try {
@@ -188,7 +263,7 @@ export const ReminderService = {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedReminders));
     } catch (e) {
       console.error("Error updating reminder", e);
-      await rollbackScheduledNotifications(scheduledNotificationIds, e);
+      return await rollbackScheduledNotifications(scheduledNotificationIds, e);
     }
 
     try {
@@ -198,6 +273,7 @@ export const ReminderService = {
         "Reminder was updated, but old notifications could not all be cancelled",
         e,
       );
+      /** @type {ReminderOperationError} */
       const error = new Error(
         "Reminder was updated, but old notifications could not all be cancelled.",
       );
@@ -208,6 +284,10 @@ export const ReminderService = {
     return updatedReminder;
   },
 
+  /**
+   * @param {string} id
+   * @returns {Promise<boolean>}
+   */
   async deleteReminder(id) {
     try {
       const currentReminders = await this.getReminders();
@@ -232,11 +312,18 @@ export const ReminderService = {
     }
   },
 
+  /**
+   * @param {ReminderNotificationContent} originalContent
+   * @param {string} oldNotificationId
+   * @returns {Promise<boolean>}
+   */
   async snoozeReminder(originalContent, oldNotificationId) {
     try {
       const { title, body, data } = originalContent;
       const snoozeMinutes =
-        data && data.snoozeMinutes ? parseInt(data.snoozeMinutes) : 10;
+        data && data.snoozeMinutes
+          ? Number.parseInt(String(data.snoozeMinutes), 10)
+          : 10;
       // Use the soundID from the original data if available, or default
       const soundId = data && data.soundId ? data.soundId : "default";
 
@@ -244,9 +331,7 @@ export const ReminderService = {
       let reminder = null;
       if (data && data.id) {
         const currentReminders = await this.getReminders();
-        reminder = currentReminders.find(
-          (r) => r.id === data.id.toString() || r.id === data.id,
-        );
+        reminder = currentReminders.find((r) => r.id === String(data.id));
       }
 
       // Check for "Smart Snooze" condition:
@@ -258,7 +343,7 @@ export const ReminderService = {
         reminder.alerts[0] === ALERT_TYPES.AT_TIME;
 
       // 2. Logic Branch
-      if (isSingleAtTimeAlert) {
+      if (isSingleAtTimeAlert && reminder) {
         // BRANCH A: Shift the Event Time
         const oldDate = new Date(reminder.date);
         const newDate = new Date(oldDate.getTime() + snoozeMinutes * 60 * 1000);
@@ -322,6 +407,9 @@ export const ReminderService = {
     }
   },
 
+  /**
+   * @returns {Promise<boolean>}
+   */
   async rescheduleAllReminders() {
     try {
       const currentReminders = await this.getReminders();
@@ -379,8 +467,12 @@ export const ReminderService = {
     }
   },
 
+  /** @type {import("expo-notifications").EventSubscription | null} */
   responseSubscription: null,
 
+  /**
+   * @returns {() => void}
+   */
   initialize() {
     if (this.responseSubscription?.remove) {
       this.responseSubscription.remove();
@@ -388,6 +480,9 @@ export const ReminderService = {
     }
 
     this.responseSubscription = NotificationManager.addResponseListener(
+      /**
+       * @param {import("expo-notifications").NotificationResponse} response
+       */
       async (response) => {
         const actionIdentifier = response.actionIdentifier;
         const content = response.notification.request.content;

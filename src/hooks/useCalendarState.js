@@ -1,5 +1,11 @@
+// @ts-check
+
 import { useCallback, useMemo, useRef, useState } from "react";
 import CalendarManifestService from "../services/CalendarManifestService";
+
+/**
+ * @typedef {{manual?: boolean}} YearSelectionOptions
+ */
 
 export function useCalendarState() {
   const [initialCalendar] = useState(() => {
@@ -47,48 +53,58 @@ export function useCalendarState() {
     ? calendarManifest.years[selectedYear] || []
     : [];
 
-  const applyManifest = useCallback((manifest) => {
-    const now = new Date();
-    const targetYear = now.getFullYear();
-    const resolved = CalendarManifestService.resolveActiveCalendar(
-      manifest,
-      targetYear,
-    );
+  const applyManifest = useCallback(
+    /**
+     * @param {unknown} manifest
+     */
+    (manifest) => {
+      const now = new Date();
+      const targetYear = now.getFullYear();
+      const resolved = CalendarManifestService.resolveActiveCalendar(
+        manifest,
+        targetYear,
+      );
 
-    setSystemYear(targetYear);
-    setCalendarManifest(resolved.manifest);
+      setSystemYear(targetYear);
+      setCalendarManifest(resolved.manifest);
 
-    if (!userSelectedYearRef.current) {
-      setSelectedYearState(resolved.selectedYear);
-      setCalendarStatus(resolved.status);
-      if (resolved.status === "current") {
-        setCurrentMonthIndex(now.getMonth());
+      if (!userSelectedYearRef.current) {
+        setSelectedYearState(resolved.selectedYear);
+        setCalendarStatus(resolved.status);
+        if (resolved.status === "current") {
+          setCurrentMonthIndex(now.getMonth());
+        }
+        return;
       }
-      return;
-    }
 
-    setSelectedYearState((previousYear) => {
-      if (previousYear && resolved.availableYears.includes(previousYear)) {
-        setCalendarStatus(
-          previousYear === String(targetYear)
-            ? "current"
-            : previousYear === String(targetYear - 1)
-              ? "previous-year"
-              : "manual",
-        );
-        return previousYear;
-      }
-      userSelectedYearRef.current = false;
-      setCalendarStatus(resolved.status);
-      return resolved.selectedYear;
-    });
-  }, []);
+      setSelectedYearState((previousYear) => {
+        if (previousYear && resolved.availableYears.includes(previousYear)) {
+          setCalendarStatus(
+            previousYear === String(targetYear)
+              ? "current"
+              : previousYear === String(targetYear - 1)
+                ? "previous-year"
+                : "manual",
+          );
+          return previousYear;
+        }
+        userSelectedYearRef.current = false;
+        setCalendarStatus(resolved.status);
+        return resolved.selectedYear;
+      });
+    },
+    [],
+  );
 
   const refreshCurrentCalendar = useCallback(() => {
     applyManifest(calendarManifestRef.current);
   }, [applyManifest]);
 
   const setSelectedYear = useCallback(
+    /**
+     * @param {string | number} year
+     * @param {YearSelectionOptions} [options]
+     */
     (year, { manual = true } = {}) => {
       const yearKey = String(year);
       if (calendarManifest.years[yearKey]) {
@@ -108,6 +124,9 @@ export function useCalendarState() {
   );
 
   const setMonthIndex = useCallback(
+    /**
+     * @param {number} index
+     */
     (index) => {
       if (index >= 0 && index < activeCalendarData.length) {
         setCurrentMonthIndex(index);

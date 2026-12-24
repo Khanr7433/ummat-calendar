@@ -56,6 +56,15 @@ class NotificationManager {
     }
   }
 
+  /**
+   * @param {string} title
+   * @param {string | null | undefined} body
+   * @param {Date} triggerDate
+   * @param {Record<string, unknown>} [data]
+   * @param {string | null} [channelId]
+   * @param {string | null} [identifier]
+   * @returns {Promise<string>}
+   */
   async schedule(
     title,
     body,
@@ -115,6 +124,10 @@ class NotificationManager {
     }
   }
 
+  /**
+   * @param {(response: import("expo-notifications").NotificationResponse) => void} callback
+   * @returns {import("expo-notifications").EventSubscription}
+   */
   addResponseListener(callback) {
     return Notifications.addNotificationResponseReceivedListener(callback);
   }

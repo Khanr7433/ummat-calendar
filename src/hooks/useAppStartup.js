@@ -1,3 +1,5 @@
+// @ts-check
+
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
@@ -5,6 +7,13 @@ import CalendarManifestService from "../services/CalendarManifestService";
 import DateService from "../services/DateService";
 import WidgetSyncService from "../services/WidgetSyncService";
 
+/**
+ * @param {{
+ *   loadDailyNotificationSettings: () => Promise<void>,
+ *   applyManifest: (manifest: unknown) => void,
+ *   refreshCurrentCalendar: () => void
+ * }} dependencies
+ */
 export function useAppStartup({
   loadDailyNotificationSettings,
   applyManifest,
