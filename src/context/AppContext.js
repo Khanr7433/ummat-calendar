@@ -4,8 +4,9 @@ import React, {
   useContext,
   useCallback,
   useEffect,
+  useRef,
 } from "react";
-import calendarData from "../data/calendarData";
+import { AppState } from "react-native";
 import CalendarManifestService from "../services/CalendarManifestService";
 import DailyNotificationService from "../services/DailyNotificationService";
 import DateService from "../services/DateService";
@@ -17,14 +18,16 @@ const AppContext = createContext();
 export const AppProvider = ({ children }) => {
   // ... (State definitions remain same) ...
   // Calendar Manifest & Multi-Year State
+  const userSelectedYearRef = useRef(false);
   const currentDate = new Date();
-  const currentYear = currentDate.getFullYear();
+  const initialSystemYear = currentDate.getFullYear();
   const initialCalendar = CalendarManifestService.resolveActiveCalendar(
     CalendarManifestService.getBundledManifest(),
-    currentYear,
+    initialSystemYear,
   );
   const initialMonthIndex =
-    currentYear >= Number(initialCalendar.selectedYear)
+    initialCalendar.selectedYear &&
+    initialSystemYear >= Number(initialCalendar.selectedYear)
       ? currentDate.getMonth()
       : 0;
 
@@ -34,13 +37,57 @@ export const AppProvider = ({ children }) => {
   const [selectedYear, setSelectedYearState] = useState(
     initialCalendar.selectedYear,
   );
+  const [calendarStatus, setCalendarStatus] = useState(initialCalendar.status);
+  const [systemYear, setSystemYear] = useState(initialSystemYear);
+
+  const calendarManifestRef = useRef(initialCalendar.manifest);
+  calendarManifestRef.current = calendarManifest;
+
   const availableYears = React.useMemo(
     () =>
       Object.keys(calendarManifest.years).sort((a, b) => Number(a) - Number(b)),
     [calendarManifest],
   );
-  const activeCalendarData =
-    calendarManifest.years[selectedYear] || calendarData;
+  const activeCalendarData = selectedYear
+    ? calendarManifest.years[selectedYear] || []
+    : [];
+
+  const applyManifest = useCallback((manifest) => {
+    const now = new Date();
+    const targetYear = now.getFullYear();
+    const resolved = CalendarManifestService.resolveActiveCalendar(
+      manifest,
+      targetYear,
+    );
+
+    setSystemYear(targetYear);
+    setCalendarManifest(resolved.manifest);
+
+    if (!userSelectedYearRef.current) {
+      setSelectedYearState(resolved.selectedYear);
+      setCalendarStatus(resolved.status);
+      if (resolved.status === "current") {
+        setCurrentMonthIndex(now.getMonth());
+      }
+      return;
+    }
+
+    setSelectedYearState((prev) => {
+      if (prev && resolved.availableYears.includes(prev)) {
+        setCalendarStatus(
+          prev === String(targetYear)
+            ? "current"
+            : prev === String(targetYear - 1)
+              ? "previous-year"
+              : "manual",
+        );
+        return prev;
+      }
+      userSelectedYearRef.current = false;
+      setCalendarStatus(resolved.status);
+      return resolved.selectedYear;
+    });
+  }, []);
 
   const [currentMonthIndex, setCurrentMonthIndex] = useState(initialMonthIndex);
   const [isScrollEnabled, setIsScrollEnabled] = useState(true);
@@ -97,31 +144,17 @@ export const AppProvider = ({ children }) => {
       // 4. Load cached calendar manifest immediately, then refresh remotely in background
       const cachedManifest = await CalendarManifestService.loadCachedManifest();
       if (cachedManifest) {
-        const resolved = CalendarManifestService.resolveActiveCalendar(
-          cachedManifest,
-          new Date().getFullYear(),
-        );
-        setCalendarManifest(resolved.manifest);
-        setSelectedYearState(resolved.selectedYear);
+        applyManifest(cachedManifest);
       }
 
       CalendarManifestService.fetchRemoteManifest().then((remoteManifest) => {
         if (remoteManifest) {
-          const resolved = CalendarManifestService.resolveActiveCalendar(
-            remoteManifest,
-            new Date().getFullYear(),
-          );
-          setCalendarManifest(resolved.manifest);
-          setSelectedYearState((prev) =>
-            resolved.availableYears.includes(prev)
-              ? prev
-              : resolved.selectedYear,
-          );
+          applyManifest(remoteManifest);
         }
       });
     };
     loadData();
-  }, []);
+  }, [applyManifest]);
 
   // Listen for Network State Changes
   useEffect(() => {
@@ -139,32 +172,43 @@ export const AppProvider = ({ children }) => {
         // Refresh calendar manifest when back online
         CalendarManifestService.fetchRemoteManifest().then((remoteManifest) => {
           if (remoteManifest) {
-            const resolved = CalendarManifestService.resolveActiveCalendar(
-              remoteManifest,
-              new Date().getFullYear(),
-            );
-            setCalendarManifest(resolved.manifest);
-            setSelectedYearState((prev) =>
-              resolved.availableYears.includes(prev)
-                ? prev
-                : resolved.selectedYear,
-            );
+            applyManifest(remoteManifest);
           }
         });
       }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [applyManifest]);
+
+  // Re-check current year when app returns to foreground (handles New Year rollover)
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        applyManifest(calendarManifestRef.current);
+      }
+    });
+
+    return () => subscription.remove();
+  }, [applyManifest]);
 
   // Actions
   const toggleFlip = useCallback(() => setShowBack((prev) => !prev), []);
 
   const setSelectedYear = useCallback(
-    (year) => {
+    (year, { manual = true } = {}) => {
       const yearKey = String(year);
       if (calendarManifest.years[yearKey]) {
+        const nowYear = new Date().getFullYear();
+        userSelectedYearRef.current = manual;
         setSelectedYearState(yearKey);
+        setCalendarStatus(
+          yearKey === String(nowYear)
+            ? "current"
+            : yearKey === String(nowYear - 1)
+              ? "previous-year"
+              : "manual",
+        );
       }
     },
     [calendarManifest],
@@ -216,6 +260,8 @@ export const AppProvider = ({ children }) => {
       isSettingsVisible,
       isRemindersVisible,
       calendarData: activeCalendarData,
+      calendarStatus,
+      systemYear,
       availableYears,
       selectedYear,
       setSelectedYear,
@@ -247,6 +293,8 @@ export const AppProvider = ({ children }) => {
       dailyNotificationSettings,
       headerDate,
       activeCalendarData,
+      calendarStatus,
+      systemYear,
       availableYears,
       selectedYear,
       setSelectedYear,
