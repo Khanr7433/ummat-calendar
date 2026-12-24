@@ -34,39 +34,6 @@ export const ReminderService = {
     return `${REMINDER_CONFIG.CHANNEL_PREFIX}${validSound.id}`;
   },
 
-  async scheduleAlertsForReminder(reminder, now = new Date()) {
-    const eventDate = new Date(reminder.date);
-    const alerts =
-      reminder.alerts && reminder.alerts.length > 0
-        ? reminder.alerts
-        : [ALERT_TYPES.AT_TIME];
-    const channelId = this.getChannelIdForSound(reminder.soundId);
-    const notificationIds = [];
-
-    for (const alertType of alerts) {
-      const offset = getAlertOffset(alertType);
-      const triggerDate = new Date(eventDate.getTime() - offset);
-
-      if (triggerDate > now) {
-        const notificationId = await NotificationManager.schedule(
-          reminder.title,
-          reminder.description,
-          triggerDate,
-          {
-            id: reminder.id,
-            snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
-            soundId: reminder.soundId,
-            originalAlert: alertType,
-          },
-          channelId,
-        );
-        notificationIds.push(notificationId);
-      }
-    }
-
-    return { alerts, notificationIds };
-  },
-
   async addReminder(reminder) {
     try {
       const hasPermission = await NotificationManager.requestPermissions();
@@ -74,11 +41,38 @@ export const ReminderService = {
         throw new Error("Notification permissions not granted");
       }
 
+      const eventDate = new Date(reminder.date);
       const id = Date.now().toString();
-      const { alerts, notificationIds } = await this.scheduleAlertsForReminder({
-        ...reminder,
-        id,
-      });
+      const alerts =
+        reminder.alerts && reminder.alerts.length > 0
+          ? reminder.alerts
+          : [ALERT_TYPES.AT_TIME];
+
+      const notificationIds = [];
+
+      const channelId = this.getChannelIdForSound(reminder.soundId);
+
+      for (const alertType of alerts) {
+        const offset = getAlertOffset(alertType);
+        const triggerDate = new Date(eventDate.getTime() - offset);
+
+        // Don't schedule past alerts
+        if (triggerDate > new Date()) {
+          const notificationId = await NotificationManager.schedule(
+            reminder.title,
+            reminder.description,
+            triggerDate,
+            {
+              id: id,
+              snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
+              soundId: reminder.soundId,
+              originalAlert: alertType,
+            },
+            channelId,
+          );
+          notificationIds.push(notificationId);
+        }
+      }
 
       const newReminder = {
         ...reminder,
@@ -125,8 +119,36 @@ export const ReminderService = {
       }
 
       // Schedule new ones
-      const { alerts, notificationIds: newNotificationIds } =
-        await this.scheduleAlertsForReminder(reminder);
+      const eventDate = new Date(reminder.date);
+      const alerts =
+        reminder.alerts && reminder.alerts.length > 0
+          ? reminder.alerts
+          : [ALERT_TYPES.AT_TIME];
+
+      const newNotificationIds = [];
+
+      const channelId = this.getChannelIdForSound(reminder.soundId);
+
+      for (const alertType of alerts) {
+        const offset = getAlertOffset(alertType);
+        const triggerDate = new Date(eventDate.getTime() - offset);
+
+        if (triggerDate > new Date()) {
+          const notificationId = await NotificationManager.schedule(
+            reminder.title,
+            reminder.description,
+            triggerDate,
+            {
+              id: reminder.id,
+              snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
+              soundId: reminder.soundId,
+              originalAlert: alertType,
+            },
+            channelId,
+          );
+          newNotificationIds.push(notificationId);
+        }
+      }
 
       const updatedReminder = {
         ...reminder,
@@ -263,41 +285,45 @@ export const ReminderService = {
 
   async rescheduleAllReminders() {
     try {
+      await NotificationManager.cancelAll();
+
       const currentReminders = await this.getReminders();
       const now = new Date();
       const updatedReminders = [];
 
-      // Collect reminder-owned notification IDs without touching daily date notifications
-      const idsToCancel = new Set();
-      for (const reminder of currentReminders) {
-        if (Array.isArray(reminder.notificationIds)) {
-          reminder.notificationIds.forEach((id) => {
-            if (id) idsToCancel.add(id);
-          });
-        }
-        if (reminder.notificationId) {
-          idsToCancel.add(reminder.notificationId);
-        }
-      }
-
-      if (typeof NotificationManager.getAllScheduled === "function") {
-        const scheduled = await NotificationManager.getAllScheduled();
-        for (const req of scheduled || []) {
-          const dataType = req?.content?.data?.type;
-          if (req?.identifier && dataType !== "daily_date") {
-            idsToCancel.add(req.identifier);
-          }
-        }
-      }
-
-      for (const notifId of idsToCancel) {
-        await NotificationManager.cancel(notifId);
-      }
-
       // Create an array of promises for scheduling
       const schedulePromises = currentReminders.map(async (reminder) => {
-        const { alerts, notificationIds: newNotificationIds } =
-          await this.scheduleAlertsForReminder(reminder, now);
+        const eventDate = new Date(reminder.date);
+        const alerts = reminder.alerts || [ALERT_TYPES.AT_TIME];
+        const newNotificationIds = [];
+
+        // Determine channel for this reminder
+        const channelId = this.getChannelIdForSound(reminder.soundId);
+
+        const alertPromises = alerts.map(async (alertType) => {
+          const offset = getAlertOffset(alertType);
+          const triggerDate = new Date(eventDate.getTime() - offset);
+
+          if (triggerDate > now) {
+            return NotificationManager.schedule(
+              reminder.title,
+              reminder.description,
+              triggerDate,
+              {
+                id: reminder.id,
+                snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
+                originalAlert: alertType,
+              },
+              channelId,
+            );
+          }
+          return null;
+        });
+
+        const results = await Promise.all(alertPromises);
+        results.forEach((id) => {
+          if (id) newNotificationIds.push(id);
+        });
 
         return {
           ...reminder,
@@ -318,24 +344,40 @@ export const ReminderService = {
     }
   },
 
+  responseSubscription: null,
+
   initialize() {
-    NotificationManager.addResponseListener(async (response) => {
-      const actionIdentifier = response.actionIdentifier;
-      const content = response.notification.request.content;
-      const notificationId = response.notification.request.identifier;
+    if (this.responseSubscription?.remove) {
+      this.responseSubscription.remove();
+      this.responseSubscription = null;
+    }
 
-      try {
-        await NotificationManager.dismiss(notificationId);
-      } catch (err) {
-        console.warn("Failed to dismiss notification:", err);
-      }
+    this.responseSubscription = NotificationManager.addResponseListener(
+      async (response) => {
+        const actionIdentifier = response.actionIdentifier;
+        const content = response.notification.request.content;
+        const notificationId = response.notification.request.identifier;
 
-      if (actionIdentifier === "SNOOZE") {
-        await this.snoozeReminder(content, notificationId);
-      }
-    });
+        try {
+          await NotificationManager.dismiss(notificationId);
+        } catch (err) {
+          console.warn("Failed to dismiss notification:", err);
+        }
+
+        if (actionIdentifier === "SNOOZE") {
+          await this.snoozeReminder(content, notificationId);
+        }
+      },
+    );
 
     // Ensure permissions are requested/channels set up on init
     NotificationManager.requestPermissions();
+
+    return () => {
+      if (this.responseSubscription?.remove) {
+        this.responseSubscription.remove();
+        this.responseSubscription = null;
+      }
+    };
   },
 };
