@@ -1,5 +1,5 @@
 import React, { useRef, useCallback } from "react";
-import { View, FlatList, StyleSheet } from "react-native";
+import { View, Text, FlatList, StyleSheet } from "react-native";
 import { useApp } from "../context/AppContext";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
@@ -15,6 +15,7 @@ import Header from "../components/Header";
 import BottomNav from "../components/BottomNav";
 import SettingsModal from "../components/SettingsModal";
 import RemindersModal from "../components/RemindersModal";
+import EmptyState from "../components/ui/EmptyState";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -30,6 +31,8 @@ export default function HomeScreen() {
     isSettingsVisible,
     isRemindersVisible,
     calendarData,
+    calendarStatus,
+    systemYear,
     availableYears,
     selectedYear,
     setSelectedYear,
@@ -107,9 +110,14 @@ export default function HomeScreen() {
     const today = new Date();
     const todayYear = String(today.getFullYear());
     if (availableYears.includes(todayYear) && todayYear !== selectedYear) {
-      setSelectedYear(todayYear);
+      setSelectedYear(todayYear, { manual: false });
     }
-    const targetMonthIndex = today.getMonth(); // 0-11
+    if (calendarData.length === 0) return;
+
+    const targetMonthIndex = Math.min(
+      today.getMonth(),
+      calendarData.length - 1,
+    );
 
     if (flatListRef.current) {
       flatListRef.current.scrollToIndex({
@@ -136,30 +144,51 @@ export default function HomeScreen() {
       />
 
       <View style={styles.contentContainer}>
-        <FlatList
-          ref={flatListRef}
-          data={calendarData}
-          scrollEnabled={isScrollEnabled}
-          style={styles.flatList}
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: "center",
-          }}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          initialScrollIndex={currentMonthIndex}
-          initialNumToRender={3}
-          maxToRenderPerBatch={5}
-          windowSize={5}
-          removeClippedSubviews={true}
-          keyExtractor={keyExtractor}
-          extraData={showBack}
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          getItemLayout={getItemLayout}
-          renderItem={renderItem}
-        />
+        {calendarStatus === "previous-year" && selectedYear && (
+          <View style={styles.fallbackBanner}>
+            <Text style={styles.fallbackBannerText}>
+              Showing {selectedYear} calendar — {systemYear} will be updated
+              soon.
+            </Text>
+          </View>
+        )}
+
+        {calendarStatus === "unavailable" || calendarData.length === 0 ? (
+          <View style={styles.emptyWrapper}>
+            <EmptyState text="Calendar will be updated soon">
+              The calendar for {systemYear} is not available yet. Please check
+              back soon or verify your internet connection.
+            </EmptyState>
+          </View>
+        ) : (
+          <FlatList
+            ref={flatListRef}
+            data={calendarData}
+            scrollEnabled={isScrollEnabled}
+            style={styles.flatList}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: "center",
+            }}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={Math.min(
+              currentMonthIndex,
+              Math.max(calendarData.length - 1, 0),
+            )}
+            initialNumToRender={3}
+            maxToRenderPerBatch={5}
+            windowSize={5}
+            removeClippedSubviews={true}
+            keyExtractor={keyExtractor}
+            extraData={showBack}
+            onScroll={handleScroll}
+            scrollEventThrottle={16}
+            getItemLayout={getItemLayout}
+            renderItem={renderItem}
+          />
+        )}
       </View>
 
       <BottomNav />
@@ -193,5 +222,23 @@ const styles = StyleSheet.create({
   },
   flatList: {
     flex: 1,
+  },
+  fallbackBanner: {
+    backgroundColor: COLORS.primaryBg,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.primaryBorder,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    alignItems: "center",
+  },
+  fallbackBannerText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.primary,
+    textAlign: "center",
+  },
+  emptyWrapper: {
+    flex: 1,
+    paddingHorizontal: 28,
   },
 });
