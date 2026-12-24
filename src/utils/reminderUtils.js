@@ -1,13 +1,15 @@
 import { ALERT_TYPES } from "../constants/reminderConfig";
 
 export const getAlertOffset = (alertType) => {
+  if (typeof alertType !== "string") return 0;
   if (alertType === ALERT_TYPES.AT_TIME) return 0;
   if (alertType === ALERT_TYPES.ONE_DAY_BEFORE) return 24 * 60 * 60 * 1000;
   if (alertType === ALERT_TYPES.TWO_DAYS_BEFORE) return 48 * 60 * 60 * 1000;
   if (alertType === ALERT_TYPES.ONE_WEEK_BEFORE) return 7 * 24 * 60 * 60 * 1000;
   if (alertType.startsWith(ALERT_TYPES.CUSTOM_PREFIX)) {
-    const days = parseInt(alertType.split(":")[1], 10);
-    return days * 24 * 60 * 60 * 1000;
+    const rawDays = alertType.split(":")[1];
+    const days = parseInt(rawDays, 10);
+    return Number.isFinite(days) && days > 0 ? days * 24 * 60 * 60 * 1000 : 0;
   }
   return 0;
 };

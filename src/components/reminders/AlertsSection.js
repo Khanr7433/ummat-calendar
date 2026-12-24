@@ -46,7 +46,7 @@ export default function AlertsSection({
             value={customDays}
             onChangeText={(text) => {
               const numeric = text.replace(/[^0-9]/g, "");
-              onCustomDaysChange(numeric);
+              onCustomDaysChange(numeric || "1");
             }}
             keyboardType="number-pad"
             maxLength={3}
