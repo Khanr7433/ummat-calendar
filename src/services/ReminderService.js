@@ -6,21 +6,61 @@ const { STORAGE_KEY } = REMINDER_CONFIG;
 
 import { getAlertOffset } from "../utils/reminderUtils";
 
-// const { STORAGE_KEY } = REMINDER_CONFIG; (keeping this line implicitly by only replacing what's needed)
+async function readRemindersFromStorage() {
+  const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
+  const data = jsonValue != null ? JSON.parse(jsonValue) : [];
+
+  return data.map((reminder) => ({
+    ...reminder,
+    alerts: reminder.alerts || [ALERT_TYPES.AT_TIME],
+    notificationIds:
+      reminder.notificationIds ||
+      (reminder.notificationId ? [reminder.notificationId] : []),
+  }));
+}
+
+async function cancelNotifications(notificationIds) {
+  const errors = [];
+  for (const notificationId of new Set(notificationIds.filter(Boolean))) {
+    try {
+      await NotificationManager.cancel(notificationId);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+
+  if (errors.length > 0) {
+    const error = new Error(
+      `Failed to cancel ${errors.length} reminder notification(s)`,
+    );
+    error.errors = errors;
+    throw error;
+  }
+}
+
+async function rollbackScheduledNotifications(notificationIds, cause) {
+  try {
+    await cancelNotifications(notificationIds);
+  } catch (cleanupError) {
+    console.error(
+      "Failed to cancel newly scheduled notifications after reminder failure",
+      cleanupError,
+    );
+    const error = new Error(
+      `${cause.message || "Reminder operation failed"}; newly scheduled notifications could not all be cancelled`,
+    );
+    error.originalError = cause;
+    error.cleanupError = cleanupError;
+    throw error;
+  }
+
+  throw cause;
+}
 
 export const ReminderService = {
   async getReminders() {
     try {
-      const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
-      const data = jsonValue != null ? JSON.parse(jsonValue) : [];
-
-      // Normalize legacy data in memory
-      return data.map((r) => ({
-        ...r,
-        alerts: r.alerts || [ALERT_TYPES.AT_TIME],
-        notificationIds:
-          r.notificationIds || (r.notificationId ? [r.notificationId] : []),
-      }));
+      return await readRemindersFromStorage();
     } catch (e) {
       console.error("Error reading reminders", e);
       return [];
@@ -34,7 +74,11 @@ export const ReminderService = {
     return `${REMINDER_CONFIG.CHANNEL_PREFIX}${validSound.id}`;
   },
 
-  async scheduleAlertsForReminder(reminder, now = new Date()) {
+  async scheduleAlertsForReminder(
+    reminder,
+    now = new Date(),
+    scheduledNotificationIds = [],
+  ) {
     const eventDate = new Date(reminder.date);
     const alerts =
       reminder.alerts && reminder.alerts.length > 0
@@ -61,6 +105,7 @@ export const ReminderService = {
           channelId,
         );
         notificationIds.push(notificationId);
+        scheduledNotificationIds.push(notificationId);
       }
     }
 
@@ -68,6 +113,7 @@ export const ReminderService = {
   },
 
   async addReminder(reminder) {
+    const scheduledNotificationIds = [];
     try {
       const hasPermission = await NotificationManager.requestPermissions();
       if (!hasPermission) {
@@ -75,10 +121,11 @@ export const ReminderService = {
       }
 
       const id = Date.now().toString();
-      const { alerts, notificationIds } = await this.scheduleAlertsForReminder({
-        ...reminder,
-        id,
-      });
+      const { alerts, notificationIds } = await this.scheduleAlertsForReminder(
+        { ...reminder, id },
+        new Date(),
+        scheduledNotificationIds,
+      );
 
       const newReminder = {
         ...reminder,
@@ -90,21 +137,24 @@ export const ReminderService = {
         notificationId: null,
       };
 
-      const currentReminders = await this.getReminders();
-      // We need to store the raw object, getReminders handles normalization
+      const currentReminders = await readRemindersFromStorage();
       const updatedReminders = [...currentReminders, newReminder];
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedReminders));
 
       return newReminder;
     } catch (e) {
       console.error("Error adding reminder", e);
-      throw e;
+      await rollbackScheduledNotifications(scheduledNotificationIds, e);
     }
   },
 
   async updateReminder(reminder) {
+    const scheduledNotificationIds = [];
+    let updatedReminder;
+    let oldNotificationIds = [];
+
     try {
-      const currentReminders = await this.getReminders();
+      const currentReminders = await readRemindersFromStorage();
       const oldReminderIndex = currentReminders.findIndex(
         (r) => r.id === reminder.id,
       );
@@ -114,21 +164,18 @@ export const ReminderService = {
       }
 
       const oldReminder = currentReminders[oldReminderIndex];
-
-      // Cancel all old notifications
-      const idsToCancel = oldReminder.notificationIds || [];
+      oldNotificationIds = [...(oldReminder.notificationIds || [])];
       if (oldReminder.notificationId)
-        idsToCancel.push(oldReminder.notificationId);
+        oldNotificationIds.push(oldReminder.notificationId);
 
-      for (const notifId of idsToCancel) {
-        await NotificationManager.cancel(notifId);
-      }
-
-      // Schedule new ones
       const { alerts, notificationIds: newNotificationIds } =
-        await this.scheduleAlertsForReminder(reminder);
+        await this.scheduleAlertsForReminder(
+          reminder,
+          new Date(),
+          scheduledNotificationIds,
+        );
 
-      const updatedReminder = {
+      updatedReminder = {
         ...reminder,
         alerts,
         notificationIds: newNotificationIds,
@@ -139,12 +186,26 @@ export const ReminderService = {
       updatedReminders[oldReminderIndex] = updatedReminder;
 
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedReminders));
-
-      return updatedReminder;
     } catch (e) {
       console.error("Error updating reminder", e);
-      throw e;
+      await rollbackScheduledNotifications(scheduledNotificationIds, e);
     }
+
+    try {
+      await cancelNotifications(oldNotificationIds);
+    } catch (e) {
+      console.error(
+        "Reminder was updated, but old notifications could not all be cancelled",
+        e,
+      );
+      const error = new Error(
+        "Reminder was updated, but old notifications could not all be cancelled.",
+      );
+      error.cleanupError = e;
+      throw error;
+    }
+
+    return updatedReminder;
   },
 
   async deleteReminder(id) {
