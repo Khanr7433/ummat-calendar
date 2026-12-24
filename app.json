@@ -21,7 +21,11 @@
       "edgeToEdgeEnabled": true,
       "package": "com.khanr7433.ummatcalendar",
       "versionCode": 13,
-      "permissions": ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM", "WAKE_LOCK"]
+      "permissions": [
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "WAKE_LOCK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -36,8 +40,9 @@
         "expo-build-properties",
         {
           "android": {
-            "enableProguardInReleaseBuilds": false,
-            "enableShrinkResourcesInReleaseBuilds": false
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class com.sudoplz.reactnativeinappupdates.** { *; }\n-keep class com.kevinresol.react_native_default_preference.** { *; }\n-keep class com.khanr7433.ummatcalendar.** { *; }"
           }
         }
       ],
@@ -48,7 +53,8 @@
           "color": "#ffffff"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-audio"
     ]
   }
 }
