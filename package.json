@@ -42,5 +42,17 @@
     "@types/react": "~19.3.0",
     "postinstall-postinstall": "^2.1.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "react-native-device-info": "10.3.0"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "react-native-default-preference"
+        ]
+      }
+    }
   }
 }
