@@ -30,6 +30,9 @@ export default function HomeScreen() {
     isSettingsVisible,
     isRemindersVisible,
     calendarData,
+    availableYears,
+    selectedYear,
+    setSelectedYear,
 
     // Actions
     setCurrentMonthIndex,
@@ -102,7 +105,10 @@ export default function HomeScreen() {
 
   const handleDatePress = () => {
     const today = new Date();
-    // Assuming 2026 is the target year as per data
+    const todayYear = String(today.getFullYear());
+    if (availableYears.includes(todayYear) && todayYear !== selectedYear) {
+      setSelectedYear(todayYear);
+    }
     const targetMonthIndex = today.getMonth(); // 0-11
 
     if (flatListRef.current) {
@@ -164,6 +170,9 @@ export default function HomeScreen() {
         data={calendarData}
         currentMonthIndex={currentMonthIndex}
         onSelectMonth={onSelectMonth}
+        availableYears={availableYears}
+        selectedYear={selectedYear}
+        onSelectYear={setSelectedYear}
       />
 
       <SettingsModal visible={isSettingsVisible} onClose={closeSettings} />

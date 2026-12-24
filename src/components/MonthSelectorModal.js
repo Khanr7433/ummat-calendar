@@ -16,6 +16,9 @@ const MonthSelectorModal = ({
   data,
   currentMonthIndex,
   onSelectMonth,
+  availableYears = [],
+  selectedYear,
+  onSelectYear,
 }) => {
   return (
     <Modal
@@ -45,6 +48,34 @@ const MonthSelectorModal = ({
               <Ionicons name="close" size={24} color={COLORS.textSecondary} />
             </TouchableOpacity>
           </View>
+
+          {availableYears.length > 1 && onSelectYear && (
+            <View style={styles.yearRow}>
+              {availableYears.map((year) => {
+                const isActive = year === selectedYear;
+                return (
+                  <TouchableOpacity
+                    key={year}
+                    style={[
+                      styles.yearChip,
+                      isActive && styles.yearChipSelected,
+                    ]}
+                    onPress={() => onSelectYear(year)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.yearChipText,
+                        isActive && styles.yearChipTextSelected,
+                      ]}
+                    >
+                      {year}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
 
           <FlatList
             data={data}
@@ -135,6 +166,32 @@ const styles = StyleSheet.create({
 
   listContent: {
     paddingBottom: 8,
+  },
+  yearRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 16,
+  },
+  yearChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  yearChipSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primaryDark,
+  },
+  yearChipText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.textPrimary,
+  },
+  yearChipTextSelected: {
+    color: COLORS.white,
   },
   columnWrapper: {
     gap: 12,
