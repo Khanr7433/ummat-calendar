@@ -1,0 +1,148 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { APP_CONFIG } from "../constants/Config";
+import bundledCalendarData from "../data/calendarData";
+
+const BUNDLED_YEAR = "2026";
+
+const isHttpsUrl = (value) =>
+  typeof value === "string" && value.startsWith("https://");
+
+const isValidMonthEntry = (entry) => {
+  if (!entry || typeof entry !== "object") return false;
+  if (typeof entry.id !== "number" || !Number.isFinite(entry.id)) return false;
+  if (typeof entry.monthName !== "string" || entry.monthName.trim().length === 0)
+    return false;
+  if (!entry.frontImage || !isHttpsUrl(entry.frontImage.uri)) return false;
+  if (
+    entry.backImage != null &&
+    entry.backImage.uri != null &&
+    !isHttpsUrl(entry.backImage.uri)
+  ) {
+    return false;
+  }
+  return true;
+};
+
+export const validateManifest = (payload) => {
+  if (!payload || typeof payload !== "object") return false;
+  if (payload.schemaVersion !== 1) return false;
+  if (!payload.years || typeof payload.years !== "object") return false;
+
+  const yearKeys = Object.keys(payload.years);
+  if (yearKeys.length === 0) return false;
+
+  for (const yearKey of yearKeys) {
+    if (!/^\d{4}$/.test(yearKey)) return false;
+    const months = payload.years[yearKey];
+    if (!Array.isArray(months) || months.length !== 12) return false;
+    if (!months.every(isValidMonthEntry)) return false;
+  }
+
+  return true;
+};
+
+export const getBundledManifest = () => ({
+  schemaVersion: 1,
+  updatedAt: null,
+  years: {
+    [BUNDLED_YEAR]: bundledCalendarData,
+  },
+});
+
+export const resolveActiveCalendar = (
+  manifest,
+  targetYear = new Date().getFullYear(),
+) => {
+  const safeManifest = validateManifest(manifest)
+    ? manifest
+    : getBundledManifest();
+
+  const availableYears = Object.keys(safeManifest.years).sort(
+    (a, b) => Number(a) - Number(b),
+  );
+  const targetYearKey = String(targetYear);
+  const selectedYear = availableYears.includes(targetYearKey)
+    ? targetYearKey
+    : availableYears[availableYears.length - 1];
+
+  return {
+    manifest: safeManifest,
+    availableYears,
+    selectedYear,
+    months: safeManifest.years[selectedYear],
+  };
+};
+
+class CalendarManifestService {
+  async loadCachedManifest() {
+    try {
+      const raw = await AsyncStorage.getItem(
+        APP_CONFIG.CALENDAR_MANIFEST_CACHE_KEY,
+      );
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return validateManifest(parsed) ? parsed : null;
+    } catch (error) {
+      console.warn("Error reading cached calendar manifest:", error);
+      return null;
+    }
+  }
+
+  async saveCachedManifest(manifest) {
+    try {
+      if (!validateManifest(manifest)) return false;
+      await AsyncStorage.setItem(
+        APP_CONFIG.CALENDAR_MANIFEST_CACHE_KEY,
+        JSON.stringify(manifest),
+      );
+      return true;
+    } catch (error) {
+      console.warn("Error caching calendar manifest:", error);
+      return false;
+    }
+  }
+
+  async fetchRemoteManifest() {
+    const url = APP_CONFIG.CALENDAR_MANIFEST_URL;
+    if (!url || !isHttpsUrl(url)) {
+      return null;
+    }
+
+    const controller = new AbortController();
+    const timeoutMs = APP_CONFIG.CALENDAR_MANIFEST_TIMEOUT_MS || 5000;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) return null;
+
+      const payload = await response.json();
+      if (!validateManifest(payload)) {
+        console.warn("Ignoring invalid remote calendar manifest payload");
+        return null;
+      }
+
+      await this.saveCachedManifest(payload);
+      return payload;
+    } catch (error) {
+      console.warn("Error fetching remote calendar manifest:", error);
+      return null;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  validateManifest(payload) {
+    return validateManifest(payload);
+  }
+
+  getBundledManifest() {
+    return getBundledManifest();
+  }
+
+  resolveActiveCalendar(manifest, targetYear = new Date().getFullYear()) {
+    return resolveActiveCalendar(manifest, targetYear);
+  }
+}
+
+export default new CalendarManifestService();
