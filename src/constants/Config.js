@@ -12,6 +12,12 @@ export const APP_CONFIG = {
     HIJRI_DATE: "widget_hijri_date",
   },
 
+  // Hijri date offset configuration (aligned with printed Ummat Calendar)
+  HIJRI: {
+    ONLINE_DAY_OFFSET: -1,
+    OFFLINE_DAY_OFFSET: -2,
+  },
+
   // Location Configuration (For Moon Sighting alignment)
   LOCATION: {
     // Forced Location: New Delhi, India

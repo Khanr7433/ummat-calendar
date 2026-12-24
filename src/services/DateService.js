@@ -100,11 +100,11 @@ class DateService {
 
     // 2. Extract specific day from month data
     if (monthData) {
-      // Manual Adjustment: User wants -1 day.
-      // We look up the Hijri date for "Yesterday" to display it as "Today's" Hijri date.
-      // This effectively shifts the calendar back by 1 day.
+      // Apply configured online day offset
       const adjustedDate = new Date(date);
-      adjustedDate.setDate(date.getDate() - 1); // -1 Adjustment
+      adjustedDate.setDate(
+        date.getDate() + APP_CONFIG.HIJRI.ONLINE_DAY_OFFSET,
+      );
 
       // Check if adjusted date is still in the same month (simplification for single-month fetch)
       // If we crossed month boundary, we might miss data, so we fallback to standard date or would need to fetch prev month.
@@ -132,9 +132,11 @@ class DateService {
 
     // 3. Fallback to Offline Calculation if still empty
     if (!hijriDateStr) {
-      // Apply -2 adjustment for Offline mode matches the printed calendar
+      // Apply configured offline day offset to match the printed calendar
       const offlineDate = new Date(date);
-      offlineDate.setDate(date.getDate() - 2);
+      offlineDate.setDate(
+        date.getDate() + APP_CONFIG.HIJRI.OFFLINE_DAY_OFFSET,
+      );
       hijriDateStr = this.getOfflineHijriDate(offlineDate);
     }
 
