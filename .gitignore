@@ -47,3 +47,5 @@ store_assets/
 key.properties
 .idea/
 .vscode/
+openspec/
+.agents
