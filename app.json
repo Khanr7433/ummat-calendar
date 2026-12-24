@@ -29,6 +29,7 @@
       }
     },
     "plugins": [
+      "./plugins/withAndroidPrimaryColor",
       [
         "expo-build-properties",
         {
