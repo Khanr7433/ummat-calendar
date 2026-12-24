@@ -1,17 +1,34 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 import AboutView from "./AboutView";
 import PrivacyView from "./PrivacyView";
 import MenuView from "./MenuView";
+import SoundSelectionView from "./SoundSelectionView";
 
 import ModalContainer from "./ui/ModalContainer";
 import ModalHeader from "./ui/ModalHeader";
 
 export default function SettingsModal({ visible, onClose }) {
   const [currentView, setCurrentView] = useState("menu");
+  const resetTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) {
+        clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
 
   const resetState = () => {
     setCurrentView("menu");
+  };
+
+  const scheduleReset = () => {
+    if (resetTimerRef.current) {
+      clearTimeout(resetTimerRef.current);
+    }
+    resetTimerRef.current = setTimeout(resetState, 200);
   };
 
   const handleRequestClose = () => {
@@ -19,13 +36,13 @@ export default function SettingsModal({ visible, onClose }) {
       setCurrentView("menu");
     } else {
       onClose();
-      setTimeout(resetState, 200);
+      scheduleReset();
     }
   };
 
   const handleCloseButton = () => {
     onClose();
-    setTimeout(resetState, 200);
+    scheduleReset();
   };
 
   const isMenu = currentView === "menu";
@@ -41,14 +58,17 @@ export default function SettingsModal({ visible, onClose }) {
   const renderContent = () => {
     switch (currentView) {
       case "about":
-        return <AboutView onBack={() => setCurrentView("menu")} />;
+        return <AboutView />;
       case "privacy":
-        return <PrivacyView onBack={() => setCurrentView("menu")} />;
+        return <PrivacyView />;
+      case "sound":
+        return <SoundSelectionView onBack={() => setCurrentView("menu")} />;
       default:
         return (
           <MenuView
             onAboutPress={() => setCurrentView("about")}
             onPrivacyPress={() => setCurrentView("privacy")}
+            onSoundPress={() => setCurrentView("sound")}
           />
         );
     }

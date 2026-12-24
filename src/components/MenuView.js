@@ -13,7 +13,11 @@ import Constants from "expo-constants";
 import { TOPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 
-export default function MenuView({ onAboutPress, onPrivacyPress }) {
+export default function MenuView({
+  onAboutPress,
+  onPrivacyPress,
+  onSoundPress,
+}) {
   const socialLinks = [
     {
       icon: "logo-youtube",
@@ -74,6 +78,12 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
 
       <Text style={styles.sectionTitle}>GENERAL</Text>
       <View style={styles.menuGroup}>
+        <MenuItem
+          icon="musical-notes-outline"
+          label="Default Reminder Sound"
+          onPress={onSoundPress}
+        />
+        <View style={styles.separator} />
         <MenuItem
           icon="information-circle-outline"
           label="About Us"
