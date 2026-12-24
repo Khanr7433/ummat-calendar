@@ -10,13 +10,18 @@ SplashScreen.preventAutoHideAsync({
   duration: 50,
 });
 
+const SPLASH_DURATION_MS = 1200;
+
 export default function CustomSplashScreen({ onFinish }) {
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const overlayFadeAnim = useRef(new Animated.Value(1)).current;
   const scaleAnim = useRef(new Animated.Value(0.3)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
+    let isCancelled = false;
+
     async function prepare() {
       try {
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -26,7 +31,7 @@ export default function CustomSplashScreen({ onFinish }) {
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 1,
-            duration: 800,
+            duration: 600,
             useNativeDriver: true,
           }),
           Animated.spring(scaleAnim, {
@@ -37,30 +42,41 @@ export default function CustomSplashScreen({ onFinish }) {
           }),
           Animated.timing(slideAnim, {
             toValue: 0,
-            duration: 800,
+            duration: 600,
             easing: Easing.out(Easing.exp),
             useNativeDriver: true,
           }),
         ]).start();
 
-        await new Promise((resolve) => setTimeout(resolve, 4000));
+        await new Promise((resolve) => setTimeout(resolve, SPLASH_DURATION_MS));
       } catch (e) {
         console.warn(e);
       } finally {
-        // Fade out before finishing
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }).start(() => onFinish());
+        if (!isCancelled) {
+          // Fade out overlay smoothly before unmounting
+          Animated.timing(overlayFadeAnim, {
+            toValue: 0,
+            duration: 300,
+            useNativeDriver: true,
+          }).start(() => {
+            if (!isCancelled) onFinish();
+          });
+        }
       }
     }
 
     prepare();
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
 
   return (
-    <View style={styles.splashContainer}>
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.splashContainer, { opacity: overlayFadeAnim }]}
+    >
       <Animated.Image
         source={require("../../assets/icon.png")}
         style={[
@@ -99,13 +115,14 @@ export default function CustomSplashScreen({ onFinish }) {
       >
         Version {Constants.expoConfig?.version ?? "1.0.0"}
       </Animated.Text>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   splashContainer: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 999,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: COLORS.white,

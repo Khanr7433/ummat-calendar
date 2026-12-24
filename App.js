@@ -30,15 +30,14 @@ export default function App() {
     };
   }, []);
 
-  if (!appIsReady) {
-    return <CustomSplashScreen onFinish={() => setAppIsReady(true)} />;
-  }
-
   return (
     <SafeAreaProvider>
       <AppProvider>
         <HomeScreen />
       </AppProvider>
+      {!appIsReady && (
+        <CustomSplashScreen onFinish={() => setAppIsReady(true)} />
+      )}
     </SafeAreaProvider>
   );
 }
