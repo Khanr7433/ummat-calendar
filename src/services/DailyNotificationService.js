@@ -5,6 +5,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const DAILY_NOTIFICATION_ID_PREFIX = "daily_date_notification_";
 const SETTINGS_KEY = "daily_notification_settings";
 
+export const formatLocalDateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 class DailyNotificationService {
   constructor() {
     this.isEnabled = true;
@@ -55,7 +62,7 @@ class DailyNotificationService {
     for (let i = 0; i < 35; i++) {
       const date = new Date(today);
       date.setDate(today.getDate() + i);
-      const dateString = date.toISOString().split("T")[0];
+      const dateString = formatLocalDateKey(date);
       const id = `${DAILY_NOTIFICATION_ID_PREFIX}${dateString}`;
       await NotificationManager.cancel(id);
     }
@@ -102,7 +109,7 @@ class DailyNotificationService {
 
         const title = "Daily Date";
         const body = `Today is ${hijri} | ${gregorian}`;
-        const dateString = targetDate.toISOString().split("T")[0];
+        const dateString = formatLocalDateKey(targetDate);
         const id = `${DAILY_NOTIFICATION_ID_PREFIX}${dateString}`;
 
         // Schedule
