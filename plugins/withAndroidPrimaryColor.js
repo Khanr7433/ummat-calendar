@@ -1,4 +1,4 @@
-const { withAndroidColors } = require("@expo/config-plugins");
+const { withAndroidColors } = require("expo/config-plugins");
 
 const BRAND_PRIMARY = "#4F46E5";
 

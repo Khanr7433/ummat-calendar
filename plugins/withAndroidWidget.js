@@ -4,7 +4,7 @@ const {
   withAndroidManifest,
   withDangerousMod,
   withMainApplication,
-} = require("@expo/config-plugins");
+} = require("expo/config-plugins");
 
 const WIDGET_RECEIVER = ".UmmatWidget";
 const WIDGET_UPDATE_ACTION = "android.appwidget.action.APPWIDGET_UPDATE";
