@@ -1,0 +1,81 @@
+import { useCallback, useEffect, useState } from "react";
+import { AppState } from "react-native";
+import NetInfo from "@react-native-community/netinfo";
+import CalendarManifestService from "../services/CalendarManifestService";
+import DateService from "../services/DateService";
+import WidgetSyncService from "../services/WidgetSyncService";
+
+export function useAppStartup({
+  loadDailyNotificationSettings,
+  applyManifest,
+  refreshCurrentCalendar,
+}) {
+  const [headerDate, setHeaderDate] = useState(() => {
+    const today = new Date();
+    return {
+      hijri: DateService.getOfflineHijriDate(today),
+      gregorian: today.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        weekday: "long",
+      }),
+    };
+  });
+
+  const refreshRemoteManifest = useCallback(async () => {
+    const remoteManifest = await CalendarManifestService.fetchRemoteManifest();
+    if (remoteManifest) {
+      applyManifest(remoteManifest);
+    }
+  }, [applyManifest]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      await loadDailyNotificationSettings();
+
+      const dateData = await DateService.getDateData(new Date(), true);
+      setHeaderDate(dateData);
+
+      await WidgetSyncService.sync();
+
+      const cachedManifest = await CalendarManifestService.loadCachedManifest();
+      if (cachedManifest) {
+        applyManifest(cachedManifest);
+      }
+
+      void refreshRemoteManifest();
+    };
+
+    void loadData();
+  }, [applyManifest, loadDailyNotificationSettings, refreshRemoteManifest]);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      if (state.isConnected && state.isInternetReachable) {
+        DateService.getDateData(new Date(), true).then((dateData) => {
+          if (dateData) {
+            setHeaderDate(dateData);
+            void WidgetSyncService.sync();
+          }
+        });
+
+        void refreshRemoteManifest();
+      }
+    });
+
+    return unsubscribe;
+  }, [refreshRemoteManifest]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        refreshCurrentCalendar();
+      }
+    });
+
+    return () => subscription.remove();
+  }, [refreshCurrentCalendar]);
+
+  return { headerDate };
+}
