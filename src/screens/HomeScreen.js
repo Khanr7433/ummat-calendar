@@ -1,6 +1,7 @@
 import React, { useRef, useCallback } from "react";
-import { View, FlatList, StyleSheet, Dimensions } from "react-native";
+import { View, FlatList, StyleSheet } from "react-native";
 import { useApp } from "../context/AppContext";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
 import {
   SafeAreaView,
@@ -15,10 +16,9 @@ import BottomNav from "../components/BottomNav";
 import SettingsModal from "../components/SettingsModal";
 import RemindersModal from "../components/RemindersModal";
 
-const { width } = Dimensions.get("window");
-
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { width, height } = useScreenDimensions();
   const flatListRef = useRef(null);
 
   const {
@@ -47,14 +47,11 @@ export default function HomeScreen() {
   // Scroll to month when selected from modal (if needed effectively)
   // Note: We handle the scroll in onSelectMonth wrapper below.
 
-  // Calculate dimensions once
+  // Calculate dimensions reactively from window size
   const isSmallDevice = width < 375;
   const paddingH = isSmallDevice ? 24 : 16; // 16 is LAYOUT.spacing.m
   const maxWidth = width - paddingH;
-  // Fallback height if we don't know aspect ratio (mostly portrait A4ish)
-  // height * 0.7 or 0.8
-  const availableH =
-    Dimensions.get("window").height * (isSmallDevice ? 0.7 : 0.8);
+  const availableH = height * (isSmallDevice ? 0.7 : 0.8);
   const maxHeight = availableH - (isSmallDevice ? 10 : 20);
 
   const renderItem = useCallback(
@@ -71,6 +68,15 @@ export default function HomeScreen() {
   );
 
   const keyExtractor = useCallback((item) => item.id.toString(), []);
+
+  const getItemLayout = useCallback(
+    (_, index) => ({
+      length: width,
+      offset: width * index,
+      index,
+    }),
+    [width],
+  );
 
   const handleScroll = (event) => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
@@ -142,16 +148,10 @@ export default function HomeScreen() {
           windowSize={5}
           removeClippedSubviews={true}
           keyExtractor={keyExtractor}
-          // Remove extraData={showBack} as CalendarItem uses Context now (will be updated next)
-          // actually CalendarItem is pure/memo, so it might need context usage to re-render?
-          // We will update CalendarItem to use context, so it will re-render on context change.
+          extraData={showBack}
           onScroll={handleScroll}
           scrollEventThrottle={16}
-          getItemLayout={(data, index) => ({
-            length: width,
-            offset: width * index,
-            index,
-          })}
+          getItemLayout={getItemLayout}
           renderItem={renderItem}
         />
       </View>
