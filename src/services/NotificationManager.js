@@ -95,6 +95,10 @@ class NotificationManager {
     }
   }
 
+  async getAllScheduled() {
+    return await Notifications.getAllScheduledNotificationsAsync();
+  }
+
   async cancel(notificationId) {
     if (notificationId) {
       await Notifications.cancelScheduledNotificationAsync(notificationId);

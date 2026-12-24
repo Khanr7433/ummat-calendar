@@ -263,11 +263,36 @@ export const ReminderService = {
 
   async rescheduleAllReminders() {
     try {
-      await NotificationManager.cancelAll();
-
       const currentReminders = await this.getReminders();
       const now = new Date();
       const updatedReminders = [];
+
+      // Collect reminder-owned notification IDs without touching daily date notifications
+      const idsToCancel = new Set();
+      for (const reminder of currentReminders) {
+        if (Array.isArray(reminder.notificationIds)) {
+          reminder.notificationIds.forEach((id) => {
+            if (id) idsToCancel.add(id);
+          });
+        }
+        if (reminder.notificationId) {
+          idsToCancel.add(reminder.notificationId);
+        }
+      }
+
+      if (typeof NotificationManager.getAllScheduled === "function") {
+        const scheduled = await NotificationManager.getAllScheduled();
+        for (const req of scheduled || []) {
+          const dataType = req?.content?.data?.type;
+          if (req?.identifier && dataType !== "daily_date") {
+            idsToCancel.add(req.identifier);
+          }
+        }
+      }
+
+      for (const notifId of idsToCancel) {
+        await NotificationManager.cancel(notifId);
+      }
 
       // Create an array of promises for scheduling
       const schedulePromises = currentReminders.map(async (reminder) => {
