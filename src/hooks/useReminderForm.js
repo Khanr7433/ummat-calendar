@@ -55,11 +55,11 @@ export const useReminderForm = (initialData, hasUnsavedChangesRef) => {
     const isSnoozeChanged = snoozeMinutes !== (initialData.snoozeMinutes || 10);
     const isSoundChanged = soundId !== (initialData.soundId || "default");
 
-    // Check alerts change
+    // Check alerts change without mutating state or props
     const initialAlerts = initialData.alerts || [ALERT_TYPES.AT_TIME];
     const isAlertsChanged =
-      JSON.stringify(selectedAlerts.sort()) !==
-      JSON.stringify(initialAlerts.sort());
+      JSON.stringify([...selectedAlerts].sort()) !==
+      JSON.stringify([...initialAlerts].sort());
 
     // Check custom days change if custom is selected
     const initialCustom =

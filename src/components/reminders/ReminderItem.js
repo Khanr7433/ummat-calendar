@@ -51,10 +51,10 @@ export default function ReminderItem({ item, onEdit, onDelete }) {
         {/* Display Alert Summaries */}
         {item.alerts && item.alerts.length > 0 && !isExpired && (
           <View style={styles.alertsRow}>
-            {item.alerts.map((alert, index) => {
+            {item.alerts.map((alert) => {
               const label = getAlertLabel(alert);
               return (
-                <View key={index} style={styles.alertBadge}>
+                <View key={alert} style={styles.alertBadge}>
                   <Text style={styles.alertBadgeText}>{label}</Text>
                 </View>
               );
