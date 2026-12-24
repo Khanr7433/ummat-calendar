@@ -60,16 +60,35 @@ export const resolveActiveCalendar = (
   const availableYears = Object.keys(safeManifest.years).sort(
     (a, b) => Number(a) - Number(b),
   );
-  const targetYearKey = String(targetYear);
-  const selectedYear = availableYears.includes(targetYearKey)
-    ? targetYearKey
-    : availableYears[availableYears.length - 1];
+  const currentYearKey = String(targetYear);
+  const previousYearKey = String(targetYear - 1);
+
+  if (availableYears.includes(currentYearKey)) {
+    return {
+      manifest: safeManifest,
+      availableYears,
+      selectedYear: currentYearKey,
+      status: "current",
+      months: safeManifest.years[currentYearKey],
+    };
+  }
+
+  if (availableYears.includes(previousYearKey)) {
+    return {
+      manifest: safeManifest,
+      availableYears,
+      selectedYear: previousYearKey,
+      status: "previous-year",
+      months: safeManifest.years[previousYearKey],
+    };
+  }
 
   return {
     manifest: safeManifest,
     availableYears,
-    selectedYear,
-    months: safeManifest.years[selectedYear],
+    selectedYear: null,
+    status: "unavailable",
+    months: [],
   };
 };
 
