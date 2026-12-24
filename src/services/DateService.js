@@ -75,15 +75,18 @@ class DateService {
    * Returns { gregorian: string, hijri: string }
    */
   async getDateData(date, useLocation = true) {
-    const day = date.getDate();
-    const month = date.getMonth() + 1; // 1-12
-    const year = date.getFullYear();
-
     let hijriDateStr = "";
 
-    // 1. Try to get from Cache or Online
-    // We need cached data for the whole month to be efficient
-    let monthData = await this.getCachedMonthData(year, month);
+    // Compute the adjusted lookup date first so month boundaries load the right month
+    const adjustedDate = new Date(date);
+    adjustedDate.setDate(date.getDate() + APP_CONFIG.HIJRI.ONLINE_DAY_OFFSET);
+
+    const lookupDay = adjustedDate.getDate();
+    const lookupMonth = adjustedDate.getMonth() + 1; // 1-12
+    const lookupYear = adjustedDate.getFullYear();
+
+    // 1. Try to get from Cache or Online for the adjusted date's month
+    let monthData = await this.getCachedMonthData(lookupYear, lookupMonth);
 
     if (!monthData) {
       // FORCE LOCATION from Config
@@ -91,38 +94,17 @@ class DateService {
       const longitude = APP_CONFIG.LOCATION.LONGITUDE;
 
       monthData = await this.fetchHijriCalendar(
-        year,
-        month,
+        lookupYear,
+        lookupMonth,
         latitude,
         longitude,
       );
     }
 
-    // 2. Extract specific day from month data
+    // 2. Extract specific adjusted day from month data
     if (monthData) {
-      // Apply configured online day offset
-      const adjustedDate = new Date(date);
-      adjustedDate.setDate(
-        date.getDate() + APP_CONFIG.HIJRI.ONLINE_DAY_OFFSET,
-      );
-
-      // Check if adjusted date is still in the same month (simplification for single-month fetch)
-      // If we crossed month boundary, we might miss data, so we fallback to standard date or would need to fetch prev month.
-      // For now, we try to find the adjusted date in the current loaded data.
-
-      const targetLookupDate =
-        adjustedDate.getMonth() === date.getMonth() ? adjustedDate : date;
-      // Note: If we switched back to previous month, we won't find it in 'monthData' which is for 'date.getMonth()'.
-      // So if boundary crossed, we revert to 'date' (no adjustment) or we'd need more complex logic.
-      // User urgency suggests 'mostly working' is better.
-
-      const day = targetLookupDate.getDate();
-      const month = targetLookupDate.getMonth() + 1;
-      const year = targetLookupDate.getFullYear();
-
-      // Aladhan API returns array of days. Need to find matching Gregorian date.
-      // Format: DD-MM-YYYY
-      const dateString = `${String(day).padStart(2, "0")}-${String(month).padStart(2, "0")}-${year}`;
+      // Aladhan API returns array of days. Format: DD-MM-YYYY
+      const dateString = `${String(lookupDay).padStart(2, "0")}-${String(lookupMonth).padStart(2, "0")}-${lookupYear}`;
       const dayData = monthData.find((d) => d.gregorian.date === dateString);
 
       if (dayData && dayData.hijri) {
