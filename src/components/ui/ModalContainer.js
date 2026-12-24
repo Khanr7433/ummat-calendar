@@ -9,7 +9,7 @@ export default function ModalContainer({ visible, onRequestClose, children }) {
     <Modal
       visible={visible}
       animationType="slide"
-      transparent={true}
+      transparent={false}
       onRequestClose={onRequestClose}
     >
       <StatusBar style="dark" backgroundColor={COLORS.background} />
