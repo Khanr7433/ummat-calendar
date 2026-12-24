@@ -7,6 +7,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "test": "jest --runInBand",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npx expo-doctor"
   },
@@ -40,6 +41,8 @@
   "private": true,
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.18",
     "postinstall-postinstall": "^2.1.0",
     "typescript": "~6.0.3"
   },
