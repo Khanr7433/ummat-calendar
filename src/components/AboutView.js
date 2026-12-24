@@ -1,15 +1,9 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { TOPOGRAPHY } from "../constants/typography";
+import { COLORS } from "../constants/colors";
 
-export default function AboutView({ onBack }) {
+export default function AboutView() {
   return (
     <View style={styles.subViewContainer}>
       <ScrollView
@@ -54,27 +48,10 @@ export default function AboutView({ onBack }) {
   );
 }
 
-import { COLORS } from "../constants/colors";
-
-// ...
-
 const styles = StyleSheet.create({
   subViewContainer: {
     flex: 1,
     backgroundColor: COLORS.background, // Ensure background is set
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  backButtonText: {
-    marginLeft: 8,
-    fontSize: 16,
-    color: COLORS.textPrimary,
-    fontWeight: "500",
   },
   scrollContent: {
     padding: 20,

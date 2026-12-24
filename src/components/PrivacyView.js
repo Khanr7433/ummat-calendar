@@ -7,11 +7,10 @@ import {
   StyleSheet,
   Linking,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { TOPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 
-export default function PrivacyView({ onBack }) {
+export default function PrivacyView() {
   return (
     <View style={styles.subViewContainer}>
       <ScrollView
@@ -45,15 +44,16 @@ export default function PrivacyView({ onBack }) {
           all date calculations.
         </Text>
         <Text style={styles.paragraph}>
-          This default location is sent to the **Aladhan API** to fetch the
+          This default location is sent to the{" "}
+          <Text style={styles.boldText}>Aladhan API</Text> to fetch the
           calendar data. No personal location data is collected or transmitted.
         </Text>
 
         <Text style={styles.sectionTitle}>Third-Party Services</Text>
         <Text style={styles.paragraph}>
-          **Aladhan API**: We use this service to fetch accurate Islamic
-          calendar data. Their use of data is governed by their own privacy
-          policy.
+          <Text style={styles.boldText}>Aladhan API</Text>: We use this service
+          to fetch accurate Islamic calendar data. Their use of data is governed
+          by their own privacy policy.
         </Text>
 
         <Text style={styles.sectionTitle}>App Permissions</Text>
@@ -98,18 +98,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background, // Ensure background is set
   },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  backButtonText: {
-    marginLeft: 8,
-    fontSize: 16,
+  boldText: {
+    fontWeight: "700",
     color: COLORS.textPrimary,
-    fontWeight: "500",
   },
   scrollContent: {
     padding: 20,
