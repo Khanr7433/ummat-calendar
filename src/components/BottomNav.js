@@ -20,6 +20,8 @@ const BottomNav = () => {
         style={styles.navItem}
         onPress={openReminders}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Open Reminders"
       >
         <Ionicons
           name="notifications-outline"
@@ -35,6 +37,8 @@ const BottomNav = () => {
         style={styles.navItem}
         onPress={openSettings}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Open Settings"
       >
         <Ionicons
           name="settings-outline"

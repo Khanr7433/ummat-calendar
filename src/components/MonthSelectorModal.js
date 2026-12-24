@@ -44,6 +44,8 @@ const MonthSelectorModal = ({
               style={styles.closeButton}
               onPress={onClose}
               hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="Close month selector"
             >
               <Ionicons name="close" size={24} color={COLORS.textSecondary} />
             </TouchableOpacity>
@@ -62,6 +64,9 @@ const MonthSelectorModal = ({
                     ]}
                     onPress={() => onSelectYear(year)}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Year ${year}`}
+                    accessibilityState={{ selected: isActive }}
                   >
                     <Text
                       style={[
@@ -94,6 +99,9 @@ const MonthSelectorModal = ({
                   ]}
                   onPress={() => onSelectMonth(index)}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.monthName}
+                  accessibilityState={{ selected: isSelected }}
                 >
                   <Text
                     style={[

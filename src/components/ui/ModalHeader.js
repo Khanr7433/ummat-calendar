@@ -14,7 +14,12 @@ export default function ModalHeader({
   return (
     <View style={styles.header}>
       {leftIcon && (
-        <TouchableOpacity onPress={onLeftPress} style={styles.leftButton}>
+        <TouchableOpacity
+          onPress={onLeftPress}
+          style={styles.leftButton}
+          accessibilityRole="button"
+          accessibilityLabel={leftIcon === "arrow-back" ? "Go back" : leftIcon}
+        >
           <Ionicons name={leftIcon} size={24} color={COLORS.textPrimary} />
         </TouchableOpacity>
       )}
@@ -22,7 +27,12 @@ export default function ModalHeader({
       <Text style={styles.headerTitle}>{title}</Text>
 
       {rightIcon && (
-        <TouchableOpacity onPress={onRightPress} style={styles.rightButton}>
+        <TouchableOpacity
+          onPress={onRightPress}
+          style={styles.rightButton}
+          accessibilityRole="button"
+          accessibilityLabel={rightIcon === "add" ? "Add reminder" : rightIcon}
+        >
           <Ionicons name={rightIcon} size={30} color={COLORS.textPrimary} />
         </TouchableOpacity>
       )}

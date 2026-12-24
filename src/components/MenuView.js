@@ -21,31 +21,37 @@ export default function MenuView({
   const socialLinks = [
     {
       icon: "logo-youtube",
+      label: "YouTube",
       color: "#FF0000",
       url: "https://www.youtube.com/@MadrasaBaitulUloomPune",
     },
     {
       icon: "logo-instagram",
+      label: "Instagram",
       color: "#E1306C",
       url: "https://www.instagram.com/baitul_uloom_kondhwa_pune/",
     },
     {
       icon: "paper-plane",
+      label: "Telegram",
       color: "#0088CC",
       url: "https://t.me/mbupofficial",
     },
     {
       icon: "logo-facebook",
+      label: "Facebook",
       color: "#1877F2",
       url: "https://facebook.com/baitul.uloom.1",
     },
     {
       icon: "logo-twitter",
+      label: "Twitter",
       color: "#1DA1F2",
       url: "https://twitter.com/BaitulUloom2003",
     },
     {
       icon: "logo-whatsapp",
+      label: "WhatsApp",
       color: "#25D366",
       url: "https://chat.whatsapp.com/KMXlF6CoOme4yBa15mHgMC",
     },
@@ -112,6 +118,8 @@ export default function MenuView({
             style={styles.socialCard}
             onPress={() => handleLink(social.url)}
             activeOpacity={0.7}
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${social.label}`}
           >
             <Ionicons name={social.icon} size={28} color={social.color} />
           </TouchableOpacity>
@@ -132,6 +140,8 @@ const MenuItem = ({ icon, label, onPress, iconColor }) => (
     style={styles.menuItem}
     onPress={onPress}
     activeOpacity={0.7}
+    accessibilityRole="button"
+    accessibilityLabel={label}
   >
     <View style={styles.menuItemContent}>
       <View style={[styles.iconBox, { backgroundColor: COLORS.background }]}>

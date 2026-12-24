@@ -15,6 +15,8 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
           style={styles.selectorButton}
           onPress={openMonthSelector}
           activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel={`Select month, currently ${monthName || "none"}`}
         >
           <Text style={styles.selectorText}>{monthName || "Select Month"}</Text>
           <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
@@ -27,6 +29,8 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
             style={styles.dateContainer}
             onPress={onPressDate}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`Jump to today, ${headerDate.hijri}, ${headerDate.gregorian}`}
           >
             <Text style={styles.hijriDate}>{headerDate.hijri}</Text>
             <Text style={styles.gregorianDate}>{headerDate.gregorian}</Text>
@@ -40,6 +44,10 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
             style={styles.flipButton}
             onPress={toggleFlip}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={
+              showBack ? "Show front side of calendar" : "Show back side of calendar"
+            }
           >
             <Ionicons
               name={showBack ? "image-outline" : "repeat-outline"}

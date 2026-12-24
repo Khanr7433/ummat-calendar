@@ -25,6 +25,9 @@ export default function AlertsSection({
               key={option.id}
               style={[styles.alertChip, isSelected && styles.alertChipActive]}
               onPress={() => onToggleAlert(option.id)}
+              accessibilityRole="button"
+              accessibilityLabel={option.label}
+              accessibilityState={{ selected: isSelected }}
             >
               <Text
                 style={[

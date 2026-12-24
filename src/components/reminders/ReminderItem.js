@@ -13,6 +13,8 @@ export default function ReminderItem({ item, onEdit, onDelete }) {
       activeOpacity={0.7}
       onPress={() => onEdit(item)}
       style={[styles.container, isExpired && styles.expiredContainer]}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit reminder ${item.title}`}
     >
       <View style={styles.iconColumn}>
         <View style={[styles.iconBadge, isExpired && styles.expiredIconBadge]}>
@@ -68,6 +70,8 @@ export default function ReminderItem({ item, onEdit, onDelete }) {
         style={styles.deleteButton}
         hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
         activeOpacity={0.6}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete reminder ${item.title}`}
       >
         <Ionicons name="trash-outline" size={20} color={COLORS.danger} />
       </TouchableOpacity>

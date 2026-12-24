@@ -14,6 +14,9 @@ export default function SnoozeSection({ snoozeMinutes, onSelect }) {
             snoozeMinutes === min && styles.snoozeChipActive,
           ]}
           onPress={() => onSelect(min)}
+          accessibilityRole="button"
+          accessibilityLabel={`Snooze for ${min} minutes`}
+          accessibilityState={{ selected: snoozeMinutes === min }}
         >
           <Text
             style={[
