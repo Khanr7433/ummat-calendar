@@ -12,8 +12,8 @@ import { REMINDER_CONFIG } from "../../constants/reminderConfig";
 import { COLORS } from "../../constants/colors";
 import { TOPOGRAPHY } from "../../constants/typography";
 
-import { Audio } from "expo-av";
-import { useEffect, useState, forwardRef, useImperativeHandle } from "react";
+import { createAudioPlayer } from "expo-audio";
+import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
 
 // Map sound IDs to local assets
 const SOUND_FILES = {
@@ -27,9 +27,22 @@ const SOUND_FILES = {
 };
 
 const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
-  const [sound, setSound] = useState(null);
+  const playerRef = useRef(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [tempSelectedId, setTempSelectedId] = useState(selectedSoundId);
+
+  const releasePlayer = () => {
+    const activePlayer = playerRef.current;
+    if (activePlayer) {
+      playerRef.current = null;
+      try {
+        activePlayer.pause();
+        activePlayer.remove();
+      } catch (err) {
+        console.log("Error releasing sound", err);
+      }
+    }
+  };
 
   useEffect(() => {
     setTempSelectedId(selectedSoundId);
@@ -37,34 +50,24 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
 
   useEffect(() => {
     return () => {
-      if (sound) {
-        sound.unloadAsync();
-      }
+      releasePlayer();
     };
-  }, [sound]);
+  }, []);
 
   useImperativeHandle(ref, () => ({
     stopPreview: async () => {
-      if (sound) {
-        try {
-          await sound.stopAsync();
-        } catch (err) {
-          console.log("Error stopping sound", err);
-        }
-      }
+      releasePlayer();
     },
   }));
 
-  const playSound = async (soundId) => {
+  const playSound = (soundId) => {
     try {
-      if (sound) {
-        await sound.unloadAsync();
-      }
+      releasePlayer();
 
       const source = SOUND_FILES[soundId] || SOUND_FILES.default;
-      const { sound: newSound } = await Audio.Sound.createAsync(source);
-      setSound(newSound);
-      await newSound.playAsync();
+      const newPlayer = createAudioPlayer(source);
+      playerRef.current = newPlayer;
+      newPlayer.play();
     } catch (error) {
       console.log("Error playing sound", error);
     }
