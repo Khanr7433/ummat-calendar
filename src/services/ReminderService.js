@@ -34,6 +34,39 @@ export const ReminderService = {
     return `${REMINDER_CONFIG.CHANNEL_PREFIX}${validSound.id}`;
   },
 
+  async scheduleAlertsForReminder(reminder, now = new Date()) {
+    const eventDate = new Date(reminder.date);
+    const alerts =
+      reminder.alerts && reminder.alerts.length > 0
+        ? reminder.alerts
+        : [ALERT_TYPES.AT_TIME];
+    const channelId = this.getChannelIdForSound(reminder.soundId);
+    const notificationIds = [];
+
+    for (const alertType of alerts) {
+      const offset = getAlertOffset(alertType);
+      const triggerDate = new Date(eventDate.getTime() - offset);
+
+      if (triggerDate > now) {
+        const notificationId = await NotificationManager.schedule(
+          reminder.title,
+          reminder.description,
+          triggerDate,
+          {
+            id: reminder.id,
+            snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
+            soundId: reminder.soundId,
+            originalAlert: alertType,
+          },
+          channelId,
+        );
+        notificationIds.push(notificationId);
+      }
+    }
+
+    return { alerts, notificationIds };
+  },
+
   async addReminder(reminder) {
     try {
       const hasPermission = await NotificationManager.requestPermissions();
@@ -41,38 +74,11 @@ export const ReminderService = {
         throw new Error("Notification permissions not granted");
       }
 
-      const eventDate = new Date(reminder.date);
       const id = Date.now().toString();
-      const alerts =
-        reminder.alerts && reminder.alerts.length > 0
-          ? reminder.alerts
-          : [ALERT_TYPES.AT_TIME];
-
-      const notificationIds = [];
-
-      const channelId = this.getChannelIdForSound(reminder.soundId);
-
-      for (const alertType of alerts) {
-        const offset = getAlertOffset(alertType);
-        const triggerDate = new Date(eventDate.getTime() - offset);
-
-        // Don't schedule past alerts
-        if (triggerDate > new Date()) {
-          const notificationId = await NotificationManager.schedule(
-            reminder.title,
-            reminder.description,
-            triggerDate,
-            {
-              id: id,
-              snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
-              soundId: reminder.soundId,
-              originalAlert: alertType,
-            },
-            channelId,
-          );
-          notificationIds.push(notificationId);
-        }
-      }
+      const { alerts, notificationIds } = await this.scheduleAlertsForReminder({
+        ...reminder,
+        id,
+      });
 
       const newReminder = {
         ...reminder,
@@ -119,36 +125,8 @@ export const ReminderService = {
       }
 
       // Schedule new ones
-      const eventDate = new Date(reminder.date);
-      const alerts =
-        reminder.alerts && reminder.alerts.length > 0
-          ? reminder.alerts
-          : [ALERT_TYPES.AT_TIME];
-
-      const newNotificationIds = [];
-
-      const channelId = this.getChannelIdForSound(reminder.soundId);
-
-      for (const alertType of alerts) {
-        const offset = getAlertOffset(alertType);
-        const triggerDate = new Date(eventDate.getTime() - offset);
-
-        if (triggerDate > new Date()) {
-          const notificationId = await NotificationManager.schedule(
-            reminder.title,
-            reminder.description,
-            triggerDate,
-            {
-              id: reminder.id,
-              snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
-              soundId: reminder.soundId,
-              originalAlert: alertType,
-            },
-            channelId,
-          );
-          newNotificationIds.push(notificationId);
-        }
-      }
+      const { alerts, notificationIds: newNotificationIds } =
+        await this.scheduleAlertsForReminder(reminder);
 
       const updatedReminder = {
         ...reminder,
@@ -293,37 +271,8 @@ export const ReminderService = {
 
       // Create an array of promises for scheduling
       const schedulePromises = currentReminders.map(async (reminder) => {
-        const eventDate = new Date(reminder.date);
-        const alerts = reminder.alerts || [ALERT_TYPES.AT_TIME];
-        const newNotificationIds = [];
-
-        // Determine channel for this reminder
-        const channelId = this.getChannelIdForSound(reminder.soundId);
-
-        const alertPromises = alerts.map(async (alertType) => {
-          const offset = getAlertOffset(alertType);
-          const triggerDate = new Date(eventDate.getTime() - offset);
-
-          if (triggerDate > now) {
-            return NotificationManager.schedule(
-              reminder.title,
-              reminder.description,
-              triggerDate,
-              {
-                id: reminder.id,
-                snoozeMinutes: (reminder.snoozeMinutes || 10).toString(),
-                originalAlert: alertType,
-              },
-              channelId,
-            );
-          }
-          return null;
-        });
-
-        const results = await Promise.all(alertPromises);
-        results.forEach((id) => {
-          if (id) newNotificationIds.push(id);
-        });
+        const { alerts, notificationIds: newNotificationIds } =
+          await this.scheduleAlertsForReminder(reminder, now);
 
         return {
           ...reminder,
