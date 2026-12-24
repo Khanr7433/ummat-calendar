@@ -4,8 +4,7 @@ import DateService from "./DateService";
 import {
   urduMonths,
   urduDays,
-  hijriMonthsUrdu,
-  normalizeDateString,
+  formatHijriDateUrdu,
 } from "../utils/UrduDateUtils";
 import { APP_CONFIG } from "../constants/Config";
 
@@ -46,17 +45,7 @@ class WidgetSyncService {
         hijriDateText = DateService.getOfflineHijriDate(now);
       }
 
-      const parts = hijriDateText.replace("AH", "").trim().split(" ");
-      if (parts.length >= 3) {
-        const day = parts[0];
-        const month = parts[1];
-        const year = parts[2];
-
-        // Use utility for normalization
-        const normalizedMonth = normalizeDateString(month);
-        const urduMonth = hijriMonthsUrdu.default[normalizedMonth] || month;
-        hijriDateText = `${day} ${urduMonth} ${year}`;
-      }
+      hijriDateText = formatHijriDateUrdu(hijriDateText);
 
       // 3. Save to Shared Preferences
       await DefaultPreference.setName(APP_CONFIG.SHARED_PREFS_NAME);
