@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { ALERT_TYPES } from "../constants/reminderConfig";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { ALERT_TYPES, REMINDER_CONFIG } from "../constants/reminderConfig";
 
 export const useReminderForm = (initialData, hasUnsavedChangesRef) => {
   const [title, setTitle] = useState("");
@@ -28,6 +29,18 @@ export const useReminderForm = (initialData, hasUnsavedChangesRef) => {
       if (customAlert) {
         setCustomDays(customAlert.split(":")[1]);
       }
+    } else {
+      let isMounted = true;
+      AsyncStorage.getItem(REMINDER_CONFIG.SOUND_PREF_KEY)
+        .then((savedSoundId) => {
+          if (isMounted && savedSoundId) {
+            setSoundId(savedSoundId);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        isMounted = false;
+      };
     }
   }, [initialData]);
 
