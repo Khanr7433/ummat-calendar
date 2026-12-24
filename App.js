@@ -13,14 +13,21 @@ export default function App() {
   const [appIsReady, setAppIsReady] = useState(false);
 
   useEffect(() => {
+    const cleanupListener = ReminderService.initialize();
+
     const init = async () => {
-      ReminderService.initialize();
-      ReminderService.rescheduleAllReminders();
+      await ReminderService.rescheduleAllReminders();
       await DailyNotificationService.refresh();
       await registerBackgroundSync();
       checkAppUpdate();
     };
     init();
+
+    return () => {
+      if (typeof cleanupListener === "function") {
+        cleanupListener();
+      }
+    };
   }, []);
 
   if (!appIsReady) {
