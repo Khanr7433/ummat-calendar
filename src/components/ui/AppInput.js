@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { TOPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
+import { LAYOUT } from "../../constants/layout";
 
 export default function AppInput({
   label,
@@ -47,18 +48,18 @@ export default function AppInput({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 16,
+    marginBottom: LAYOUT.spacing.m,
   },
   label: {
     ...TOPOGRAPHY.label,
-    marginBottom: 8,
+    marginBottom: LAYOUT.spacing.s,
   },
   input: {
     ...TOPOGRAPHY.input,
     borderWidth: 1.5,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: LAYOUT.radius.medium,
+    padding: LAYOUT.spacing.m,
     backgroundColor: COLORS.inputBg,
     color: COLORS.textPrimary,
   },

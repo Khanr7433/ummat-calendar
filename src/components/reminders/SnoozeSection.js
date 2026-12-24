@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { COLORS } from "../../constants/colors";
 import { SNOOZE_OPTIONS } from "../../constants/reminderConfig";
+import { TOPOGRAPHY } from "../../constants/typography";
 
 export default function SnoozeSection({ snoozeMinutes, onSelect }) {
   return (
@@ -51,7 +52,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   snoozeText: {
-    fontSize: 13,
+    ...TOPOGRAPHY.caption,
     fontWeight: "600",
     color: COLORS.textSecondary,
   },

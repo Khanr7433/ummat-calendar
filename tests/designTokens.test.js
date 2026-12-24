@@ -27,8 +27,13 @@ const contrastRatio = (foreground, background) => {
 describe("semantic design tokens", () => {
   test.each([
     ["primary on white", COLORS.primary, COLORS.white],
+    ["white text on primary", COLORS.white, COLORS.primary],
     ["primary text on app background", COLORS.textPrimary, COLORS.background],
     ["secondary text on surface", COLORS.textSecondary, COLORS.surface],
+    ["tertiary text on surface", COLORS.textTertiary, COLORS.surface],
+    ["danger text on danger background", COLORS.danger, COLORS.dangerBg],
+    ["success text on success background", COLORS.success, COLORS.successBg],
+    ["warning text on warning background", COLORS.warning, COLORS.warningBg],
   ])("%s meets WCAG AA normal-text contrast", (_name, foreground, background) => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
@@ -38,6 +43,10 @@ describe("semantic design tokens", () => {
       expect.objectContaining({
         h1: expect.any(Object),
         h2: expect.any(Object),
+        sectionHeader: expect.any(Object),
+        meta: expect.any(Object),
+        badge: expect.any(Object),
+        status: expect.any(Object),
         body: expect.any(Object),
         caption: expect.any(Object),
       }),

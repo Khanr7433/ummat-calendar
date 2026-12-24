@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
 import { TOPOGRAPHY } from "../constants/typography";
+import { LAYOUT } from "../constants/layout";
 
 import { useApp } from "../context/AppContext";
 
@@ -59,8 +60,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-evenly",
     alignItems: "center",
     backgroundColor: COLORS.background,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === "ios" ? 0 : 10,
+    paddingTop: LAYOUT.spacing.s,
+    paddingBottom: Platform.OS === "ios" ? 0 : LAYOUT.spacing.s,
 
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
@@ -81,9 +82,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   navLabel: {
-    ...TOPOGRAPHY.caption,
-    fontSize: 14,
-    fontWeight: "600",
+    ...TOPOGRAPHY.label,
     color: COLORS.textPrimary,
     letterSpacing: 0.2,
   },

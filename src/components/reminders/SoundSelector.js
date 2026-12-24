@@ -240,7 +240,6 @@ const styles = StyleSheet.create({
   },
   optionLabel: {
     ...TOPOGRAPHY.body,
-    fontSize: 14,
     color: COLORS.textPrimary,
     flex: 1,
   },
@@ -257,7 +256,5 @@ const styles = StyleSheet.create({
   applyButtonText: {
     ...TOPOGRAPHY.button,
     color: COLORS.white,
-    fontSize: 16,
-    fontWeight: "600",
   },
 });

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import AppInput from "../ui/AppInput";
 import { COLORS } from "../../constants/colors";
 import { ALERT_OPTIONS, ALERT_TYPES } from "../../constants/reminderConfig";
+import { TOPOGRAPHY } from "../../constants/typography";
 
 export default function AlertsSection({
   selectedAlerts,
@@ -82,8 +83,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   alertChipText: {
-    fontSize: 12,
-    fontWeight: "500",
+    ...TOPOGRAPHY.caption,
     color: COLORS.textSecondary,
   },
   alertChipTextActive: {
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   customLabel: {
-    fontSize: 14,
+    ...TOPOGRAPHY.bodySecondary,
     color: COLORS.textPrimary,
   },
 });

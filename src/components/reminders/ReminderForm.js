@@ -11,6 +11,7 @@ import {
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { TOPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
+import { LAYOUT } from "../../constants/layout";
 import AppButton from "../ui/AppButton";
 import AppInput from "../ui/AppInput";
 import DateTimeSection from "./DateTimeSection";
@@ -157,7 +158,7 @@ export default function ReminderForm({
 
       <View style={styles.formActions}>
         <AppButton title="Cancel" onPress={onCancel} variant="secondary" />
-        <View style={{ width: 16 }} />
+        <View style={{ width: LAYOUT.spacing.m }} />
         <AppButton
           title={initialData ? "Update Reminder" : "Set Reminder"}
           onPress={handleSave}
@@ -181,9 +182,9 @@ const styles = StyleSheet.create({
   formActions: {
     flexDirection: "row",
     marginTop: "auto",
-    paddingBottom: 20,
+    paddingBottom: LAYOUT.spacing.m + LAYOUT.spacing.xs,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingTop: 16,
+    paddingTop: LAYOUT.spacing.m,
   },
 });

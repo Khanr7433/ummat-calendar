@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TOPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
+import { LAYOUT } from "../constants/layout";
 
 import { useApp } from "../context/AppContext";
 
@@ -98,17 +99,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   hijriDate: {
-    ...TOPOGRAPHY.label,
+    ...TOPOGRAPHY.meta,
     color: COLORS.primary,
-    fontWeight: "600",
-    fontSize: 13,
     marginBottom: 2,
   },
   gregorianDate: {
-    ...TOPOGRAPHY.label,
+    ...TOPOGRAPHY.meta,
     color: COLORS.primary,
-    fontWeight: "600",
-    fontSize: 13,
   },
   rightContainer: {
     flex: 1,
@@ -120,7 +117,7 @@ const styles = StyleSheet.create({
   selectorButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: LAYOUT.spacing.xs,
     paddingVertical: 4,
   },
   selectorText: {
@@ -133,15 +130,14 @@ const styles = StyleSheet.create({
   flipButton: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: LAYOUT.spacing.s,
+    paddingHorizontal: LAYOUT.spacing.m - LAYOUT.spacing.xs,
     backgroundColor: COLORS.primaryBg,
-    borderRadius: 24,
+    borderRadius: LAYOUT.radius.pill,
     // marginLeft: 8, // No longer needed with flex/align
   },
   flipButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
+    ...TOPOGRAPHY.meta,
     color: COLORS.primary,
   },
 });

@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { TOPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
+import { LAYOUT } from "../constants/layout";
 
 const MonthSelectorModal = ({
   visible,
@@ -142,8 +143,8 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 400,
     backgroundColor: COLORS.surface,
-    borderRadius: 28,
-    padding: 24,
+    borderRadius: LAYOUT.radius.modal,
+    padding: LAYOUT.spacing.l,
     maxHeight: "80%",
 
     // Elevation (Android) & Shadow (iOS)
@@ -167,9 +168,9 @@ const styles = StyleSheet.create({
     ...TOPOGRAPHY.bodySecondary,
   },
   closeButton: {
-    padding: 8,
+    padding: LAYOUT.spacing.s,
     backgroundColor: COLORS.background,
-    borderRadius: 20,
+    borderRadius: LAYOUT.radius.pill,
   },
 
   listContent: {
@@ -194,8 +195,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryDark,
   },
   yearChipText: {
-    fontSize: 14,
-    fontWeight: "600",
+    ...TOPOGRAPHY.label,
     color: COLORS.textPrimary,
   },
   yearChipTextSelected: {
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryDark,
   },
   gridItemText: {
-    fontSize: 15,
+    ...TOPOGRAPHY.bodySecondary,
     fontWeight: "600",
     color: COLORS.textPrimary,
   },

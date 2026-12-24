@@ -152,10 +152,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   timeText: {
-    ...TOPOGRAPHY.caption,
+    ...TOPOGRAPHY.status,
     color: COLORS.textSecondary,
-    fontSize: 12,
-    fontWeight: "600",
   },
 
   expiredTag: {
@@ -165,7 +163,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   expiredLabel: {
-    fontSize: 11,
+    ...TOPOGRAPHY.badge,
     fontWeight: "700",
     color: COLORS.danger,
     textTransform: "uppercase",
@@ -193,8 +191,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryBorder,
   },
   alertBadgeText: {
-    fontSize: 10,
-    color: "#34495E", // Keep specific dark blue or use textSecondary
-    fontWeight: "500",
+    ...TOPOGRAPHY.badge,
+    color: COLORS.textSecondary,
   },
 });

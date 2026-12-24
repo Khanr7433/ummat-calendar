@@ -187,8 +187,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   version: {
-    ...TOPOGRAPHY.caption,
-    fontSize: 14,
+    ...TOPOGRAPHY.bodySecondary,
   },
 
   sectionTitle: {

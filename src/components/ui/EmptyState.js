@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { TOPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
+import { LAYOUT } from "../../constants/layout";
 
 export default function EmptyState({ text, children }) {
   return (
@@ -21,7 +22,7 @@ const styles = StyleSheet.create({
   emptyText: {
     ...TOPOGRAPHY.h3,
     color: COLORS.textPrimary,
-    marginBottom: 8,
+    marginBottom: LAYOUT.spacing.s,
   },
   emptySubText: {
     ...TOPOGRAPHY.body,

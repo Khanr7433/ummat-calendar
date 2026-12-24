@@ -2,6 +2,8 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
+import { TOPOGRAPHY } from "../../constants/typography";
+import { LAYOUT } from "../../constants/layout";
 
 export default function DateTimeSection({ date, onDatePress, onTimePress }) {
   return (
@@ -49,8 +51,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: COLORS.surface,
-    padding: 12,
-    borderRadius: 16,
+    padding: LAYOUT.spacing.m - LAYOUT.spacing.xs,
+    borderRadius: LAYOUT.radius.large,
     borderWidth: 1,
     borderColor: COLORS.border,
     shadowColor: COLORS.shadow,
@@ -69,13 +71,11 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   cardLabel: {
-    fontSize: 12,
+    ...TOPOGRAPHY.meta,
     color: COLORS.textSecondary,
-    fontWeight: "500",
   },
   cardValue: {
-    fontSize: 16,
-    color: COLORS.textPrimary,
+    ...TOPOGRAPHY.body,
     fontWeight: "600",
     marginTop: 2,
   },

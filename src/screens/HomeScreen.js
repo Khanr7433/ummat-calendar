@@ -8,6 +8,8 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { COLORS } from "../constants/colors";
+import { TOPOGRAPHY } from "../constants/typography";
+import { LAYOUT } from "../constants/layout";
 
 import CalendarItem from "../components/CalendarItem";
 import MonthSelectorModal from "../components/MonthSelectorModal";
@@ -227,13 +229,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primaryBg,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.primaryBorder,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: LAYOUT.spacing.s,
+    paddingHorizontal: LAYOUT.spacing.m,
     alignItems: "center",
   },
   fallbackBannerText: {
-    fontSize: 12,
-    fontWeight: "600",
+    ...TOPOGRAPHY.status,
     color: COLORS.primary,
     textAlign: "center",
   },

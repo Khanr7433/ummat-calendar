@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TOPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
+import { LAYOUT } from "../../constants/layout";
 
 export default function ModalHeader({
   title,
@@ -45,7 +46,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 18,
+    paddingVertical: LAYOUT.spacing.m + LAYOUT.spacing.xs / 2,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     position: "relative",

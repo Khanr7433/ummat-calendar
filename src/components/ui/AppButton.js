@@ -2,6 +2,7 @@ import React from "react";
 import { TouchableOpacity, Text, StyleSheet } from "react-native";
 import { TOPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
+import { LAYOUT } from "../../constants/layout";
 
 export default function AppButton({
   title,
@@ -46,8 +47,8 @@ export default function AppButton({
 
 const styles = StyleSheet.create({
   baseBtn: {
-    padding: 16,
-    borderRadius: 14,
+    padding: LAYOUT.spacing.m,
+    borderRadius: LAYOUT.radius.large,
     alignItems: "center",
     justifyContent: "center",
     flex: 1,
