@@ -6,6 +6,7 @@ import React, {
   useEffect,
 } from "react";
 import calendarData from "../data/calendarData";
+import CalendarManifestService from "../services/CalendarManifestService";
 import DailyNotificationService from "../services/DailyNotificationService";
 import DateService from "../services/DateService";
 import WidgetSyncService from "../services/WidgetSyncService";
@@ -15,10 +16,31 @@ const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
   // ... (State definitions remain same) ...
-  // Calendar State
+  // Calendar Manifest & Multi-Year State
   const currentDate = new Date();
   const currentYear = currentDate.getFullYear();
-  const initialMonthIndex = currentYear >= 2026 ? currentDate.getMonth() : 0;
+  const initialCalendar = CalendarManifestService.resolveActiveCalendar(
+    CalendarManifestService.getBundledManifest(),
+    currentYear,
+  );
+  const initialMonthIndex =
+    currentYear >= Number(initialCalendar.selectedYear)
+      ? currentDate.getMonth()
+      : 0;
+
+  const [calendarManifest, setCalendarManifest] = useState(
+    initialCalendar.manifest,
+  );
+  const [selectedYear, setSelectedYearState] = useState(
+    initialCalendar.selectedYear,
+  );
+  const availableYears = React.useMemo(
+    () =>
+      Object.keys(calendarManifest.years).sort((a, b) => Number(a) - Number(b)),
+    [calendarManifest],
+  );
+  const activeCalendarData =
+    calendarManifest.years[selectedYear] || calendarData;
 
   const [currentMonthIndex, setCurrentMonthIndex] = useState(initialMonthIndex);
   const [isScrollEnabled, setIsScrollEnabled] = useState(true);
@@ -71,6 +93,32 @@ export const AppProvider = ({ children }) => {
 
       // 3. Sync Widget
       await WidgetSyncService.sync();
+
+      // 4. Load cached calendar manifest immediately, then refresh remotely in background
+      const cachedManifest = await CalendarManifestService.loadCachedManifest();
+      if (cachedManifest) {
+        const resolved = CalendarManifestService.resolveActiveCalendar(
+          cachedManifest,
+          new Date().getFullYear(),
+        );
+        setCalendarManifest(resolved.manifest);
+        setSelectedYearState(resolved.selectedYear);
+      }
+
+      CalendarManifestService.fetchRemoteManifest().then((remoteManifest) => {
+        if (remoteManifest) {
+          const resolved = CalendarManifestService.resolveActiveCalendar(
+            remoteManifest,
+            new Date().getFullYear(),
+          );
+          setCalendarManifest(resolved.manifest);
+          setSelectedYearState((prev) =>
+            resolved.availableYears.includes(prev)
+              ? prev
+              : resolved.selectedYear,
+          );
+        }
+      });
     };
     loadData();
   }, []);
@@ -87,6 +135,22 @@ export const AppProvider = ({ children }) => {
             WidgetSyncService.sync();
           }
         });
+
+        // Refresh calendar manifest when back online
+        CalendarManifestService.fetchRemoteManifest().then((remoteManifest) => {
+          if (remoteManifest) {
+            const resolved = CalendarManifestService.resolveActiveCalendar(
+              remoteManifest,
+              new Date().getFullYear(),
+            );
+            setCalendarManifest(resolved.manifest);
+            setSelectedYearState((prev) =>
+              resolved.availableYears.includes(prev)
+                ? prev
+                : resolved.selectedYear,
+            );
+          }
+        });
       }
     });
 
@@ -96,11 +160,24 @@ export const AppProvider = ({ children }) => {
   // Actions
   const toggleFlip = useCallback(() => setShowBack((prev) => !prev), []);
 
-  const setMonthIndex = useCallback((index) => {
-    if (index >= 0 && index < calendarData.length) {
-      setCurrentMonthIndex(index);
-    }
-  }, []);
+  const setSelectedYear = useCallback(
+    (year) => {
+      const yearKey = String(year);
+      if (calendarManifest.years[yearKey]) {
+        setSelectedYearState(yearKey);
+      }
+    },
+    [calendarManifest],
+  );
+
+  const setMonthIndex = useCallback(
+    (index) => {
+      if (index >= 0 && index < activeCalendarData.length) {
+        setCurrentMonthIndex(index);
+      }
+    },
+    [activeCalendarData.length],
+  );
 
   const openMonthSelector = useCallback(
     () => setMonthSelectorVisible(true),
@@ -138,7 +215,10 @@ export const AppProvider = ({ children }) => {
       isMonthSelectorVisible,
       isSettingsVisible,
       isRemindersVisible,
-      calendarData,
+      calendarData: activeCalendarData,
+      availableYears,
+      selectedYear,
+      setSelectedYear,
 
       // Setters
       setIsScrollEnabled,
@@ -166,6 +246,10 @@ export const AppProvider = ({ children }) => {
       isRemindersVisible,
       dailyNotificationSettings,
       headerDate,
+      activeCalendarData,
+      availableYears,
+      selectedYear,
+      setSelectedYear,
       toggleFlip,
       setMonthIndex,
       openMonthSelector,
