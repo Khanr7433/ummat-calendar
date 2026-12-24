@@ -54,7 +54,9 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-audio"
+      "expo-audio",
+      "expo-asset",
+      "expo-font"
     ]
   }
 }
