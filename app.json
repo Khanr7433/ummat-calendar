@@ -30,6 +30,7 @@
     },
     "plugins": [
       "./plugins/withAndroidPrimaryColor",
+      "./plugins/withAndroidWidget",
       [
         "expo-build-properties",
         {
