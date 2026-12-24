@@ -1,8 +1,9 @@
 export const APP_CONFIG = {
   // API Configuration
   HIJRI_API_BASE: "https://api.aladhan.com/v1/gToHCalendar",
-  // Set this to your hosted HTTPS manifest.json URL (see assets/calendar-manifest.example.json)
-  CALENDAR_MANIFEST_URL: "",
+  // Hosted HTTPS manifest.json URL (edit calendar-manifest.json at repo root to add new years)
+  CALENDAR_MANIFEST_URL:
+    "https://raw.githubusercontent.com/Khanr7433/ummat-calendar/main/calendar-manifest.json",
   CALENDAR_MANIFEST_CACHE_KEY: "calendar_manifest_v1",
   CALENDAR_MANIFEST_TIMEOUT_MS: 5000,
 
