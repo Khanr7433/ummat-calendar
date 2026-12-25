@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 
 const SECTIONS = [
   {
@@ -24,10 +25,14 @@ const SECTIONS = [
 ];
 
 export default function AboutView() {
+  const { isTablet, contentMaxWidth } = useScreenDimensions();
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[
+        styles.scrollContent,
+        isTablet && { maxWidth: contentMaxWidth, alignSelf: "center", width: "100%" },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.headerCard}>

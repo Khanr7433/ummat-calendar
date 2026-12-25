@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 const MonthSelectorModal = ({
@@ -24,6 +25,8 @@ const MonthSelectorModal = ({
   selectedYear,
   onSelectYear,
 }) => {
+  const { isTablet, sheetMaxWidth } = useScreenDimensions();
+  const numColumns = isTablet ? 4 : 3;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(280)).current;
 
@@ -64,6 +67,11 @@ const MonthSelectorModal = ({
         <Animated.View
           style={[
             styles.sheet,
+            isTablet && {
+              maxWidth: sheetMaxWidth,
+              alignSelf: "center",
+              borderWidth: 1,
+            },
             { transform: [{ translateY: sheetTranslateY }] },
           ]}
         >
@@ -119,8 +127,8 @@ const MonthSelectorModal = ({
 
           <FlatList
             data={data}
-            numColumns={3}
-            key="months-3col"
+            numColumns={numColumns}
+            key={`months-${numColumns}col`}
             columnWrapperStyle={styles.columnWrapper}
             contentContainerStyle={styles.listContent}
             keyExtractor={(item) => item.id.toString()}
@@ -168,6 +176,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: "100%",
+    maxHeight: "82%",
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: LAYOUT.radius.lg,
     borderTopRightRadius: LAYOUT.radius.lg,

@@ -5,9 +5,11 @@ import Constants from "expo-constants";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 export default function MenuView({ onAboutPress, onPrivacyPress }) {
+  const { isTablet, contentMaxWidth } = useScreenDimensions();
 
   const socialLinks = [
     {
@@ -56,7 +58,10 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
     <ScrollView
       style={styles.container}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[
+        styles.scrollContent,
+        isTablet && { maxWidth: contentMaxWidth, alignSelf: "center", width: "100%" },
+      ]}
     >
       <View style={styles.brandRow}>
         <View style={styles.logoBox}>

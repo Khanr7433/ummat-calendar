@@ -3,13 +3,18 @@ import { View, Text, ScrollView, StyleSheet, Linking } from "react-native";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 export default function PrivacyView() {
+  const { isTablet, contentMaxWidth } = useScreenDimensions();
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[
+        styles.scrollContent,
+        isTablet && { maxWidth: contentMaxWidth, alignSelf: "center", width: "100%" },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <Text style={styles.intro}>

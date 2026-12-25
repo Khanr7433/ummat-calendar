@@ -13,6 +13,7 @@ import { sortReminders } from "../utils/reminderUtils";
 import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 
 import ModalContainer from "./ui/ModalContainer";
 import ModalHeader from "./ui/ModalHeader";
@@ -21,6 +22,7 @@ import ReminderItem from "./reminders/ReminderItem";
 import ReminderForm from "./reminders/ReminderForm";
 
 export default function RemindersModal({ visible, onClose }) {
+  const { isTablet, contentMaxWidth } = useScreenDimensions();
   const [reminders, setReminders] = useState([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
@@ -165,7 +167,13 @@ export default function RemindersModal({ visible, onClose }) {
         onRightPress={() => setShowAddForm(true)}
       />
 
-      <Animated.View style={[styles.contentContainer, { opacity: contentFade }]}>
+      <Animated.View
+        style={[
+          styles.contentContainer,
+          isTablet && { maxWidth: contentMaxWidth, alignSelf: "center", width: "100%" },
+          { opacity: contentFade },
+        ]}
+      >
         {!showAddForm ? (
           reminders.length === 0 ? (
             <EmptyState
