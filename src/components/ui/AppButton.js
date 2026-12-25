@@ -1,80 +1,76 @@
 import React from "react";
-import { TouchableOpacity, Text, StyleSheet } from "react-native";
-import { TOPOGRAPHY } from "../../constants/typography";
+import { Text, StyleSheet } from "react-native";
+import { TYPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
 import { LAYOUT } from "../../constants/layout";
+import PressableScale from "./PressableScale";
 
 export default function AppButton({
   title,
   onPress,
   variant = "primary",
   style,
+  disabled = false,
 }) {
-  const getButtonStyle = () => {
-    switch (variant) {
-      case "secondary":
-        return styles.secondaryBtn;
-      case "destructive":
-        return styles.destructiveBtn;
-      case "primary":
-      default:
-        return styles.primaryBtn;
-    }
+  const variantStyles = {
+    primary: [styles.primaryBtn, styles.primaryText],
+    secondary: [styles.secondaryBtn, styles.secondaryText],
+    ghost: [styles.ghostBtn, styles.ghostText],
+    destructive: [styles.destructiveBtn, styles.destructiveText],
   };
-
-  const getTextStyle = () => {
-    switch (variant) {
-      case "secondary":
-        return styles.secondaryText;
-      case "destructive":
-        return styles.destructiveText;
-      case "primary":
-      default:
-        return styles.primaryText;
-    }
-  };
+  const [btnStyle, textStyle] = variantStyles[variant] || variantStyles.primary;
 
   return (
-    <TouchableOpacity
-      style={[styles.baseBtn, getButtonStyle(), style]}
+    <PressableScale
+      style={[styles.baseBtn, btnStyle, style]}
       onPress={onPress}
-      activeOpacity={0.8}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={title}
     >
-      <Text style={[styles.baseText, getTextStyle()]}>{title}</Text>
-    </TouchableOpacity>
+      <Text style={[styles.baseText, textStyle]}>{title}</Text>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   baseBtn: {
-    padding: LAYOUT.spacing.m,
-    borderRadius: LAYOUT.radius.large,
+    height: LAYOUT.heights.button,
+    paddingHorizontal: LAYOUT.spacing.m,
+    borderRadius: LAYOUT.radius.md,
     alignItems: "center",
     justifyContent: "center",
     flex: 1,
   },
   baseText: {
-    ...TOPOGRAPHY.button,
+    ...TYPOGRAPHY.button,
   },
   primaryBtn: {
     backgroundColor: COLORS.primary,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3, // Slightly more punchy
-    shadowRadius: 8,
-    elevation: 4,
+    borderWidth: 1,
+    borderColor: COLORS.primaryDark,
   },
   primaryText: {
     color: COLORS.white,
   },
   secondaryBtn: {
-    backgroundColor: COLORS.inputBg, // Subtle gray background
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   secondaryText: {
-    color: COLORS.textSecondary,
+    color: COLORS.textPrimary,
+  },
+  ghostBtn: {
+    backgroundColor: "transparent",
+  },
+  ghostText: {
+    color: COLORS.primary,
   },
   destructiveBtn: {
     backgroundColor: COLORS.dangerBg,
+    borderWidth: 1,
+    borderColor: COLORS.dangerBg,
   },
   destructiveText: {
     color: COLORS.danger,

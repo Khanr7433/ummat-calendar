@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
-import { TOPOGRAPHY } from "../../constants/typography";
+import { TYPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
 import { LAYOUT } from "../../constants/layout";
 
@@ -11,6 +11,7 @@ export default function AppInput({
   placeholder,
   multiline = false,
   style,
+  containerStyle,
   onFocus,
   onBlur,
   ...props
@@ -18,13 +19,14 @@ export default function AppInput({
   const [isFocused, setIsFocused] = useState(false);
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, containerStyle]}>
       {label && <Text style={styles.label}>{label}</Text>}
       <TextInput
         style={[
           styles.input,
           multiline && styles.textArea,
           isFocused && styles.inputFocused,
+          style,
         ]}
         value={value}
         onChangeText={onChangeText}
@@ -34,11 +36,11 @@ export default function AppInput({
         textAlignVertical={multiline ? "top" : "center"}
         onFocus={(e) => {
           setIsFocused(true);
-          onFocus && onFocus(e);
+          if (onFocus) onFocus(e);
         }}
         onBlur={(e) => {
           setIsFocused(false);
-          onBlur && onBlur(e);
+          if (onBlur) onBlur(e);
         }}
         {...props}
       />
@@ -48,32 +50,29 @@ export default function AppInput({
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: LAYOUT.spacing.m,
+    marginBottom: LAYOUT.spacing.sm,
   },
   label: {
-    ...TOPOGRAPHY.label,
-    marginBottom: LAYOUT.spacing.s,
+    ...TYPOGRAPHY.label,
+    marginBottom: 4,
   },
   input: {
-    ...TOPOGRAPHY.input,
-    borderWidth: 1.5,
+    ...TYPOGRAPHY.input,
+    minHeight: LAYOUT.heights.input,
+    borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: LAYOUT.radius.medium,
-    padding: LAYOUT.spacing.m,
-    backgroundColor: COLORS.inputBg,
+    borderRadius: LAYOUT.radius.sm,
+    paddingHorizontal: LAYOUT.spacing.sm,
+    paddingVertical: 10,
+    backgroundColor: COLORS.surface,
     color: COLORS.textPrimary,
   },
   inputFocused: {
     borderColor: COLORS.primary,
     backgroundColor: COLORS.white,
-    // Add shadow for focus
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
   },
   textArea: {
-    height: 100,
+    minHeight: 84,
+    paddingTop: 10,
   },
 });

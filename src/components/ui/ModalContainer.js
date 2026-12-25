@@ -12,8 +12,10 @@ export default function ModalContainer({ visible, onRequestClose, children }) {
       transparent={false}
       onRequestClose={onRequestClose}
     >
-      <StatusBar style="dark" backgroundColor={COLORS.background} />
-      <SafeAreaView style={styles.container}>{children}</SafeAreaView>
+      <StatusBar style="dark" backgroundColor={COLORS.surface} />
+      <SafeAreaView style={styles.container} edges={["top", "left", "right", "bottom"]}>
+        {children}
+      </SafeAreaView>
     </Modal>
   );
 }
