@@ -51,7 +51,7 @@ export default function HomeScreen() {
   const maxWidth = width - paddingH;
   const hasBanner = calendarStatus === "previous-year" && Boolean(selectedYear);
   const availableH =
-    height - insets.top - insets.bottom - LAYOUT.heights.header - LAYOUT.heights.bottomBar - (hasBanner ? 66 : 36);
+    height - insets.top - insets.bottom - LAYOUT.heights.header - LAYOUT.heights.bottomBar - (hasBanner ? 46 : 16);
   const maxHeight = Math.max(availableH, 240);
 
   const renderItem = useCallback(
@@ -161,47 +161,30 @@ export default function HomeScreen() {
             </EmptyState>
           </View>
         ) : (
-          <>
-            <FlatList
-              ref={flatListRef}
-              data={calendarData}
-              scrollEnabled={isScrollEnabled}
-              style={styles.flatList}
-              contentContainerStyle={styles.listContent}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              initialScrollIndex={Math.min(
-                currentMonthIndex,
-                Math.max(calendarData.length - 1, 0),
-              )}
-              initialNumToRender={3}
-              maxToRenderPerBatch={5}
-              windowSize={5}
-              removeClippedSubviews={true}
-              keyExtractor={keyExtractor}
-              extraData={showBack}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
-              getItemLayout={getItemLayout}
-              renderItem={renderItem}
-            />
-
-            <View style={styles.indicatorRow} pointerEvents="none">
-              {calendarData.map((item, idx) => {
-                const isActive = idx === currentMonthIndex;
-                return (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.indicatorDot,
-                      isActive && styles.indicatorDotActive,
-                    ]}
-                  />
-                );
-              })}
-            </View>
-          </>
+          <FlatList
+            ref={flatListRef}
+            data={calendarData}
+            scrollEnabled={isScrollEnabled}
+            style={styles.flatList}
+            contentContainerStyle={styles.listContent}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            initialScrollIndex={Math.min(
+              currentMonthIndex,
+              Math.max(calendarData.length - 1, 0),
+            )}
+            initialNumToRender={3}
+            maxToRenderPerBatch={5}
+            windowSize={5}
+            removeClippedSubviews={true}
+            keyExtractor={keyExtractor}
+            extraData={showBack}
+            onScroll={handleScroll}
+            scrollEventThrottle={16}
+            getItemLayout={getItemLayout}
+            renderItem={renderItem}
+          />
         )}
       </View>
 
@@ -239,23 +222,6 @@ const styles = StyleSheet.create({
   listContent: {
     flexGrow: 1,
     justifyContent: "center",
-  },
-  indicatorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingVertical: 10,
-  },
-  indicatorDot: {
-    width: 5,
-    height: 5,
-    borderRadius: LAYOUT.radius.pill,
-    backgroundColor: COLORS.borderDark,
-  },
-  indicatorDotActive: {
-    width: 18,
-    backgroundColor: COLORS.primary,
   },
   fallbackBanner: {
     flexDirection: "row",
