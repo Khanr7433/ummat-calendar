@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useEffect } from "react";
 import { View, Text, FlatList, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
@@ -22,7 +22,7 @@ import EmptyState from "../components/ui/EmptyState";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { width, height } = useScreenDimensions();
+  const { width, height, isCompact, isTablet } = useScreenDimensions();
   const flatListRef = useRef(null);
 
   const {
@@ -46,13 +46,26 @@ export default function HomeScreen() {
     setMonthIndex,
   } = useApp();
 
-  const isSmallDevice = width < 375;
-  const paddingH = isSmallDevice ? 16 : 20;
-  const maxWidth = width - paddingH;
+  const paddingH = isTablet ? 48 : isCompact ? 12 : 20;
+  const maxWidth = isTablet ? Math.min(width - paddingH, 680) : width - paddingH;
   const hasBanner = calendarStatus === "previous-year" && Boolean(selectedYear);
   const availableH =
     height - insets.top - insets.bottom - LAYOUT.heights.header - LAYOUT.heights.bottomBar - (hasBanner ? 46 : 16);
   const maxHeight = Math.max(availableH, 240);
+
+  // Re-align FlatList paging offset whenever window width changes (split-screen / foldable)
+  useEffect(() => {
+    if (flatListRef.current && calendarData.length > 0) {
+      const safeIndex = Math.min(
+        Math.max(currentMonthIndex, 0),
+        calendarData.length - 1,
+      );
+      flatListRef.current.scrollToOffset({
+        offset: safeIndex * width,
+        animated: false,
+      });
+    }
+  }, [width, calendarData.length]);
 
   const renderItem = useCallback(
     ({ item }) => (

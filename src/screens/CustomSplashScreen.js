@@ -5,6 +5,7 @@ import Constants from "expo-constants";
 import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 
 SplashScreen.preventAutoHideAsync({
   fade: true,
@@ -14,6 +15,9 @@ SplashScreen.preventAutoHideAsync({
 const SPLASH_DURATION_MS = 1000;
 
 export default function CustomSplashScreen({ onFinish }) {
+  const { isVeryShort } = useScreenDimensions();
+  const logoCardSize = isVeryShort ? 88 : 108;
+  const logoImgSize = isVeryShort ? 64 : 78;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const overlayFadeAnim = useRef(new Animated.Value(1)).current;
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -78,12 +82,18 @@ export default function CustomSplashScreen({ onFinish }) {
       <Animated.View
         style={[
           styles.logoCard,
-          { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+          {
+            width: logoCardSize,
+            height: logoCardSize,
+            marginBottom: isVeryShort ? LAYOUT.spacing.m : LAYOUT.spacing.l,
+            opacity: fadeAnim,
+            transform: [{ scale: scaleAnim }],
+          },
         ]}
       >
         <Animated.Image
           source={require("../../assets/icon.png")}
-          style={styles.splashImage}
+          style={{ width: logoImgSize, height: logoImgSize }}
           resizeMode="contain"
         />
       </Animated.View>

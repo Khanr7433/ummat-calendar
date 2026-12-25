@@ -5,101 +5,133 @@ import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
 import { useApp } from "../context/AppContext";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 function Header({ monthName, hasBackImage, topInset, onPressDate }) {
   const { openMonthSelector, showBack, toggleFlip, headerDate } = useApp();
+  const { isCompact, isTablet, contentMaxWidth } = useScreenDimensions();
 
   return (
-    <View style={[styles.header, { paddingTop: topInset + 8 }]}>
-      <View style={styles.leftContainer}>
-        <PressableScale
-          style={styles.selectorPill}
-          onPress={openMonthSelector}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={`Select month, currently ${monthName || "none"}`}
-        >
-          <Text style={styles.selectorText} numberOfLines={1}>
-            {monthName ? monthName.slice(0, 3) : "Month"}
-          </Text>
-          <Ionicons name="chevron-down" size={14} color={COLORS.primary} />
-        </PressableScale>
-      </View>
-
-      <View style={styles.centerContainer}>
-        {headerDate?.hijri ? (
+    <View style={[styles.headerOuter, { paddingTop: topInset + 8 }]}>
+      <View
+        style={[
+          styles.headerInner,
+          isCompact && styles.headerInnerCompact,
+          isTablet && { maxWidth: contentMaxWidth + 80 },
+        ]}
+      >
+        <View style={styles.leftContainer}>
           <PressableScale
-            style={styles.dateButton}
-            onPress={onPressDate}
+            style={[styles.selectorPill, isCompact && styles.pillCompact]}
+            onPress={openMonthSelector}
             hitSlop={6}
             accessibilityRole="button"
-            accessibilityLabel={`Jump to today, ${headerDate.hijri}, ${headerDate.gregorian}`}
+            accessibilityLabel={`Select month, currently ${monthName || "none"}`}
           >
-            <Text style={styles.hijriDate} numberOfLines={1}>
-              {headerDate.hijri}
+            <Text style={styles.selectorText} numberOfLines={1}>
+              {monthName ? monthName.slice(0, 3) : "Month"}
             </Text>
-            <Text style={styles.gregorianDate} numberOfLines={1}>
-              {headerDate.gregorian}
-            </Text>
+            <Ionicons name="chevron-down" size={14} color={COLORS.primary} />
           </PressableScale>
-        ) : null}
-      </View>
+        </View>
 
-      <View style={styles.rightContainer}>
-        {hasBackImage && (
-          <PressableScale
-            style={[styles.flipPill, showBack && styles.flipPillActive]}
-            onPress={toggleFlip}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={
-              showBack
-                ? "Show front side of calendar"
-                : "Show back side of calendar"
-            }
-          >
-            <Ionicons
-              name={showBack ? "layers" : "repeat"}
-              size={14}
-              color={showBack ? COLORS.white : COLORS.primary}
-            />
-            <Text
-              style={[styles.flipText, showBack && styles.flipTextActive]}
+        <View style={styles.centerContainer}>
+          {headerDate?.hijri ? (
+            <PressableScale
+              style={styles.dateButton}
+              onPress={onPressDate}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`Jump to today, ${headerDate.hijri}, ${headerDate.gregorian}`}
             >
-              {showBack ? "Front" : "Back"}
-            </Text>
-          </PressableScale>
-        )}
+              <Text
+                style={styles.hijriDate}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
+                {headerDate.hijri}
+              </Text>
+              <Text
+                style={styles.gregorianDate}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
+              >
+                {headerDate.gregorian}
+              </Text>
+            </PressableScale>
+          ) : null}
+        </View>
+
+        <View style={styles.rightContainer}>
+          {hasBackImage && (
+            <PressableScale
+              style={[
+                styles.flipPill,
+                isCompact && styles.pillCompact,
+                showBack && styles.flipPillActive,
+              ]}
+              onPress={toggleFlip}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={
+                showBack
+                  ? "Show front side of calendar"
+                  : "Show back side of calendar"
+              }
+            >
+              <Ionicons
+                name={showBack ? "layers" : "repeat"}
+                size={14}
+                color={showBack ? COLORS.white : COLORS.primary}
+              />
+              <Text
+                style={[styles.flipText, showBack && styles.flipTextActive]}
+              >
+                {showBack ? "Front" : "Back"}
+              </Text>
+            </PressableScale>
+          )}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  headerOuter: {
     width: "100%",
-    paddingHorizontal: LAYOUT.spacing.sm,
     paddingBottom: 10,
     backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
+    zIndex: 10,
+    alignItems: "center",
+  },
+  headerInner: {
+    width: "100%",
+    paddingHorizontal: LAYOUT.spacing.sm,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    zIndex: 10,
+  },
+  headerInnerCompact: {
+    paddingHorizontal: LAYOUT.spacing.s,
   },
   leftContainer: {
-    flex: 1,
+    flexShrink: 0,
     alignItems: "flex-start",
   },
   centerContainer: {
-    flex: 2,
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 4,
   },
   rightContainer: {
-    flex: 1,
+    flexShrink: 0,
     alignItems: "flex-end",
   },
   selectorPill: {
@@ -113,6 +145,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
   },
+  pillCompact: {
+    paddingHorizontal: 8,
+    gap: 3,
+  },
   selectorText: {
     ...TYPOGRAPHY.h3,
     fontSize: 13,
@@ -122,7 +158,8 @@ const styles = StyleSheet.create({
   dateButton: {
     alignItems: "center",
     paddingVertical: 2,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
+    maxWidth: "100%",
   },
   hijriDate: {
     ...TYPOGRAPHY.meta,

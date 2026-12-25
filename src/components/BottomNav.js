@@ -5,48 +5,57 @@ import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 import { useApp } from "../context/AppContext";
+import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 const BottomNav = () => {
   const { openReminders, openSettings } = useApp();
+  const { isTablet, contentMaxWidth } = useScreenDimensions();
 
   return (
-    <View style={styles.container}>
-      <PressableScale
-        style={styles.navItem}
-        onPress={openReminders}
-        scaleTo={0.96}
-        accessibilityRole="button"
-        accessibilityLabel="Open Reminders"
+    <View style={styles.outerBar}>
+      <View
+        style={[
+          styles.innerRow,
+          isTablet && { maxWidth: contentMaxWidth },
+        ]}
       >
-        <View style={styles.iconPill}>
-          <Ionicons
-            name="notifications-outline"
-            size={18}
-            color={COLORS.textPrimary}
-          />
-        </View>
-        <Text style={styles.navLabel}>Reminders</Text>
-      </PressableScale>
+        <PressableScale
+          style={styles.navItem}
+          onPress={openReminders}
+          scaleTo={0.96}
+          accessibilityRole="button"
+          accessibilityLabel="Open Reminders"
+        >
+          <View style={styles.iconPill}>
+            <Ionicons
+              name="notifications-outline"
+              size={18}
+              color={COLORS.textPrimary}
+            />
+          </View>
+          <Text style={styles.navLabel}>Reminders</Text>
+        </PressableScale>
 
-      <View style={styles.divider} />
+        <View style={styles.divider} />
 
-      <PressableScale
-        style={styles.navItem}
-        onPress={openSettings}
-        scaleTo={0.96}
-        accessibilityRole="button"
-        accessibilityLabel="Open Settings"
-      >
-        <View style={styles.iconPill}>
-          <Ionicons
-            name="settings-outline"
-            size={18}
-            color={COLORS.textPrimary}
-          />
-        </View>
-        <Text style={styles.navLabel}>Settings</Text>
-      </PressableScale>
+        <PressableScale
+          style={styles.navItem}
+          onPress={openSettings}
+          scaleTo={0.96}
+          accessibilityRole="button"
+          accessibilityLabel="Open Settings"
+        >
+          <View style={styles.iconPill}>
+            <Ionicons
+              name="settings-outline"
+              size={18}
+              color={COLORS.textPrimary}
+            />
+          </View>
+          <Text style={styles.navLabel}>Settings</Text>
+        </PressableScale>
+      </View>
     </View>
   );
 };
@@ -54,14 +63,20 @@ const BottomNav = () => {
 export default React.memo(BottomNav);
 
 const styles = StyleSheet.create({
-  container: {
+  outerBar: {
     width: "100%",
     height: LAYOUT.heights.bottomBar,
-    flexDirection: "row",
-    alignItems: "center",
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  innerRow: {
+    width: "100%",
+    height: "100%",
+    flexDirection: "row",
+    alignItems: "center",
   },
   navItem: {
     flex: 1,
