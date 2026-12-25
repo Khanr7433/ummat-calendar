@@ -123,6 +123,92 @@
           "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1767509985/CALANDER_2026_BAKE_PAGE_12_rfftdp.jpg"
         }
       }
+    ],
+    "2027": [
+      {
+        "id": 1,
+        "monthName": "January",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176906/CALENDER_2027_FRONT-1_h4vvo2.pdf"
+        }
+      },
+      {
+        "id": 2,
+        "monthName": "February",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176960/CALENDER_2027_FRONT-2_qyze5m.pdf"
+        }
+      },
+      {
+        "id": 3,
+        "monthName": "March",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176920/CALENDER_2027_FRONT-3_onur4n.pdf"
+        }
+      },
+      {
+        "id": 4,
+        "monthName": "April",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176959/CALENDER_2027_FRONT-4_ediblb.pdf"
+        }
+      },
+      {
+        "id": 5,
+        "monthName": "May",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176948/CALENDER_2027_FRONT-5_q2zmlb.pdf"
+        }
+      },
+      {
+        "id": 6,
+        "monthName": "June",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176974/CALENDER_2027_FRONT-6_uiyy0o.pdf"
+        }
+      },
+      {
+        "id": 7,
+        "monthName": "July",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176923/CALENDER_2027_FRONT-7_ebxqfa.pdf"
+        }
+      },
+      {
+        "id": 8,
+        "monthName": "August",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176950/CALENDER_2027_FRONT-8_aigtgu.pdf"
+        }
+      },
+      {
+        "id": 9,
+        "monthName": "September",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176959/CALENDER_2027_FRONT-9_bqrab7.pdf"
+        }
+      },
+      {
+        "id": 10,
+        "monthName": "October",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176980/CALENDER_2027_FRONT-10_tjw533.pdf"
+        }
+      },
+      {
+        "id": 11,
+        "monthName": "November",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176978/CALENDER_2027_FRONT-11_zkcp6x.pdf"
+        }
+      },
+      {
+        "id": 12,
+        "monthName": "December",
+        "frontPdf": {
+          "uri": "https://res.cloudinary.com/ditt1feji/image/upload/v1798176973/CALENDER_2027_FRONT-12_pw17mn.pdf"
+        }
+      }
     ]
   }
 }
