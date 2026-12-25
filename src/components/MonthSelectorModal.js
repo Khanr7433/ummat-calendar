@@ -1,15 +1,18 @@
+import React, { useEffect, useRef } from "react";
 import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   FlatList,
   StyleSheet,
+  Animated,
+  Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
+import PressableScale from "./ui/PressableScale";
 
 const MonthSelectorModal = ({
   visible,
@@ -21,63 +24,94 @@ const MonthSelectorModal = ({
   selectedYear,
   onSelectYear,
 }) => {
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const sheetTranslateY = useRef(new Animated.Value(280)).current;
+
+  useEffect(() => {
+    if (visible) {
+      backdropOpacity.setValue(0);
+      sheetTranslateY.setValue(280);
+      Animated.parallel([
+        Animated.timing(backdropOpacity, {
+          toValue: 1,
+          duration: LAYOUT.motion.fast,
+          useNativeDriver: true,
+        }),
+        Animated.spring(sheetTranslateY, {
+          toValue: 0,
+          tension: 240,
+          friction: 26,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [visible, backdropOpacity, sheetTranslateY]);
+
   return (
     <Modal
-      animationType="fade"
+      animationType="none"
       transparent={true}
       visible={visible}
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        <TouchableOpacity
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-          activeOpacity={1}
-        />
+        <Animated.View
+          style={[styles.backdrop, { opacity: backdropOpacity }]}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        </Animated.View>
 
-        <View style={styles.modalContent}>
+        <Animated.View
+          style={[
+            styles.sheet,
+            { transform: [{ translateY: sheetTranslateY }] },
+          ]}
+        >
+          <View style={styles.handle} />
+
           <View style={styles.header}>
             <View>
               <Text style={styles.title}>Jump to Month</Text>
-              <Text style={styles.subtitle}>Select a month to view</Text>
+              <Text style={styles.subtitle}>
+                {selectedYear ? `${selectedYear} calendar` : "Select a month"}
+              </Text>
             </View>
-            <TouchableOpacity
+            <PressableScale
               style={styles.closeButton}
               onPress={onClose}
-              hitSlop={12}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Close month selector"
             >
-              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
-            </TouchableOpacity>
+              <Ionicons name="close" size={18} color={COLORS.textSecondary} />
+            </PressableScale>
           </View>
 
           {availableYears.length > 1 && onSelectYear && (
-            <View style={styles.yearRow}>
+            <View style={styles.segmentedTrack}>
               {availableYears.map((year) => {
                 const isActive = year === selectedYear;
                 return (
-                  <TouchableOpacity
+                  <PressableScale
                     key={year}
                     style={[
-                      styles.yearChip,
-                      isActive && styles.yearChipSelected,
+                      styles.segmentItem,
+                      isActive && styles.segmentItemActive,
                     ]}
                     onPress={() => onSelectYear(year)}
-                    activeOpacity={0.7}
                     accessibilityRole="button"
                     accessibilityLabel={`Year ${year}`}
                     accessibilityState={{ selected: isActive }}
                   >
                     <Text
                       style={[
-                        styles.yearChipText,
-                        isActive && styles.yearChipTextSelected,
+                        styles.segmentText,
+                        isActive && styles.segmentTextActive,
                       ]}
                     >
                       {year}
                     </Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -85,21 +119,20 @@ const MonthSelectorModal = ({
 
           <FlatList
             data={data}
-            numColumns={2}
-            key={2}
+            numColumns={3}
+            key="months-3col"
             columnWrapperStyle={styles.columnWrapper}
             contentContainerStyle={styles.listContent}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item, index }) => {
               const isSelected = index === currentMonthIndex;
               return (
-                <TouchableOpacity
+                <PressableScale
                   style={[
                     styles.gridItem,
                     isSelected && styles.gridItemSelected,
                   ]}
                   onPress={() => onSelectMonth(index)}
-                  activeOpacity={0.7}
                   accessibilityRole="button"
                   accessibilityLabel={item.monthName}
                   accessibilityState={{ selected: isSelected }}
@@ -109,23 +142,16 @@ const MonthSelectorModal = ({
                       styles.gridItemText,
                       isSelected && styles.gridItemTextSelected,
                     ]}
+                    numberOfLines={1}
                   >
-                    {item.monthName}
+                    {item.monthName.slice(0, 3)}
                   </Text>
-                  {isSelected && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={COLORS.white}
-                      style={styles.checkIcon}
-                    />
-                  )}
-                </TouchableOpacity>
+                </PressableScale>
               );
             }}
             showsVerticalScrollIndicator={false}
           />
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -134,103 +160,112 @@ const MonthSelectorModal = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)", // Darker, cleaner dim
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
+    justifyContent: "flex-end",
   },
-  modalContent: {
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(17, 24, 39, 0.35)",
+  },
+  sheet: {
     width: "100%",
-    maxWidth: 400,
     backgroundColor: COLORS.surface,
-    borderRadius: LAYOUT.radius.modal,
-    padding: LAYOUT.spacing.l,
-    maxHeight: "80%",
-
-    // Elevation (Android) & Shadow (iOS)
-    elevation: 8,
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
+    borderTopLeftRadius: LAYOUT.radius.lg,
+    borderTopRightRadius: LAYOUT.radius.lg,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: LAYOUT.spacing.m,
+    paddingTop: 10,
+    paddingBottom: LAYOUT.spacing.xl,
+  },
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.borderDark,
+    alignSelf: "center",
+    marginBottom: LAYOUT.spacing.sm,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 24,
+    alignItems: "center",
+    marginBottom: LAYOUT.spacing.sm,
   },
   title: {
-    ...TOPOGRAPHY.h2,
-    marginBottom: 4,
+    ...TYPOGRAPHY.h2,
   },
   subtitle: {
-    ...TOPOGRAPHY.bodySecondary,
+    ...TYPOGRAPHY.caption,
+    marginTop: 1,
   },
   closeButton: {
-    padding: LAYOUT.spacing.s,
-    backgroundColor: COLORS.background,
-    borderRadius: LAYOUT.radius.pill,
+    width: 32,
+    height: 32,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
-
-  listContent: {
-    paddingBottom: 8,
-  },
-  yearRow: {
+  segmentedTrack: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 16,
+    backgroundColor: COLORS.inputBg,
+    borderRadius: LAYOUT.radius.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 3,
+    gap: 4,
+    marginBottom: LAYOUT.spacing.sm,
   },
-  yearChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: COLORS.background,
+  segmentItem: {
+    flex: 1,
+    height: 32,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segmentItemActive: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
-  yearChipSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primaryDark,
+  segmentText: {
+    ...TYPOGRAPHY.caption,
+    fontWeight: "600",
+    color: COLORS.textSecondary,
   },
-  yearChipText: {
-    ...TOPOGRAPHY.label,
-    color: COLORS.textPrimary,
+  segmentTextActive: {
+    color: COLORS.primary,
   },
-  yearChipTextSelected: {
-    color: COLORS.white,
+  listContent: {
+    paddingTop: 4,
   },
   columnWrapper: {
-    gap: 12,
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 8,
   },
   gridItem: {
     flex: 1,
-    flexDirection: "row",
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: COLORS.background,
+    borderRadius: LAYOUT.radius.md,
+    backgroundColor: COLORS.surfaceAlt,
     borderWidth: 1,
-    borderColor: "transparent",
+    borderColor: COLORS.border,
   },
   gridItemSelected: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primaryDark,
   },
   gridItemText: {
-    ...TOPOGRAPHY.bodySecondary,
-    fontWeight: "600",
+    ...TYPOGRAPHY.cardTitle,
+    fontSize: 13,
     color: COLORS.textPrimary,
   },
   gridItemTextSelected: {
     color: COLORS.white,
-  },
-  checkIcon: {
-    marginLeft: 8,
   },
 });
 
