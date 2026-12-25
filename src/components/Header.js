@@ -1,65 +1,75 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
-
 import { useApp } from "../context/AppContext";
+import PressableScale from "./ui/PressableScale";
 
 function Header({ monthName, hasBackImage, topInset, onPressDate }) {
   const { openMonthSelector, showBack, toggleFlip, headerDate } = useApp();
+
   return (
-    <View style={[styles.header, { paddingTop: topInset + 12 }]}>
+    <View style={[styles.header, { paddingTop: topInset + 8 }]}>
       <View style={styles.leftContainer}>
-        <TouchableOpacity
-          style={styles.selectorButton}
+        <PressableScale
+          style={styles.selectorPill}
           onPress={openMonthSelector}
-          activeOpacity={0.6}
+          hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Select month, currently ${monthName || "none"}`}
         >
-          <Text style={styles.selectorText}>{monthName || "Select Month"}</Text>
-          <Ionicons name="chevron-down" size={18} color={COLORS.primary} />
-        </TouchableOpacity>
+          <Text style={styles.selectorText} numberOfLines={1}>
+            {monthName ? monthName.slice(0, 3) : "Month"}
+          </Text>
+          <Ionicons name="chevron-down" size={14} color={COLORS.primary} />
+        </PressableScale>
       </View>
 
       <View style={styles.centerContainer}>
         {headerDate?.hijri ? (
-          <TouchableOpacity
-            style={styles.dateContainer}
+          <PressableScale
+            style={styles.dateButton}
             onPress={onPressDate}
-            activeOpacity={0.7}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={`Jump to today, ${headerDate.hijri}, ${headerDate.gregorian}`}
           >
-            <Text style={styles.hijriDate}>{headerDate.hijri}</Text>
-            <Text style={styles.gregorianDate}>{headerDate.gregorian}</Text>
-          </TouchableOpacity>
+            <Text style={styles.hijriDate} numberOfLines={1}>
+              {headerDate.hijri}
+            </Text>
+            <Text style={styles.gregorianDate} numberOfLines={1}>
+              {headerDate.gregorian}
+            </Text>
+          </PressableScale>
         ) : null}
       </View>
 
       <View style={styles.rightContainer}>
         {hasBackImage && (
-          <TouchableOpacity
-            style={styles.flipButton}
+          <PressableScale
+            style={[styles.flipPill, showBack && styles.flipPillActive]}
             onPress={toggleFlip}
-            activeOpacity={0.7}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={
-              showBack ? "Show front side of calendar" : "Show back side of calendar"
+              showBack
+                ? "Show front side of calendar"
+                : "Show back side of calendar"
             }
           >
             <Ionicons
-              name={showBack ? "image-outline" : "repeat-outline"}
-              size={18}
-              color={COLORS.primary}
-              style={{ marginRight: 6 }}
+              name={showBack ? "layers" : "repeat"}
+              size={14}
+              color={showBack ? COLORS.white : COLORS.primary}
             />
-            <Text style={styles.flipButtonText}>
+            <Text
+              style={[styles.flipText, showBack && styles.flipTextActive]}
+            >
               {showBack ? "Front" : "Back"}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         )}
       </View>
     </View>
@@ -69,20 +79,15 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
 const styles = StyleSheet.create({
   header: {
     width: "100%",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    backgroundColor: COLORS.background, // Off-white consistency
+    paddingHorizontal: LAYOUT.spacing.sm,
+    paddingBottom: 10,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    zIndex: 10,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 3,
+    justifyContent: "space-between",
+    zIndex: 10,
   },
   leftContainer: {
     flex: 1,
@@ -93,52 +98,69 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dateContainer: {
-    alignItems: "center",
-    paddingVertical: 4,
-    paddingHorizontal: 12,
-  },
-  hijriDate: {
-    ...TOPOGRAPHY.meta,
-    color: COLORS.primary,
-    marginBottom: 2,
-  },
-  gregorianDate: {
-    ...TOPOGRAPHY.meta,
-    color: COLORS.primary,
-  },
   rightContainer: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
+    alignItems: "flex-end",
   },
-
-  selectorButton: {
+  selectorPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: LAYOUT.spacing.xs,
-    paddingVertical: 4,
+    gap: 4,
+    height: 32,
+    paddingHorizontal: 10,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   selectorText: {
-    ...TOPOGRAPHY.h3,
+    ...TYPOGRAPHY.h3,
+    fontSize: 13,
+    lineHeight: 16,
     color: COLORS.textPrimary,
-    letterSpacing: -0.5,
-    fontSize: 16, // Reduce slightly if needed to fit
   },
-
-  flipButton: {
+  dateButton: {
+    alignItems: "center",
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+  },
+  hijriDate: {
+    ...TYPOGRAPHY.meta,
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 15,
+    color: COLORS.textPrimary,
+  },
+  gregorianDate: {
+    ...TYPOGRAPHY.meta,
+    fontSize: 11,
+    fontWeight: "500",
+    lineHeight: 14,
+    color: COLORS.textSecondary,
+    marginTop: 1,
+  },
+  flipPill: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: LAYOUT.spacing.s,
-    paddingHorizontal: LAYOUT.spacing.m - LAYOUT.spacing.xs,
-    backgroundColor: COLORS.primaryBg,
+    gap: 5,
+    height: 32,
+    paddingHorizontal: 10,
     borderRadius: LAYOUT.radius.pill,
-    // marginLeft: 8, // No longer needed with flex/align
+    backgroundColor: COLORS.primaryBg,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
   },
-  flipButtonText: {
-    ...TOPOGRAPHY.meta,
+  flipPillActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primaryDark,
+  },
+  flipText: {
+    ...TYPOGRAPHY.badge,
+    fontSize: 12,
     color: COLORS.primary,
+  },
+  flipTextActive: {
+    color: COLORS.white,
   },
 });
 

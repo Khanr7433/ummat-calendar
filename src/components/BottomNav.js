@@ -1,53 +1,52 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
-
 import { useApp } from "../context/AppContext";
+import PressableScale from "./ui/PressableScale";
 
 const BottomNav = () => {
   const { openReminders, openSettings } = useApp();
+
   return (
     <View style={styles.container}>
-      <TouchableOpacity
+      <PressableScale
         style={styles.navItem}
         onPress={openReminders}
-        activeOpacity={0.7}
+        scaleTo={0.96}
         accessibilityRole="button"
         accessibilityLabel="Open Reminders"
       >
-        <Ionicons
-          name="notifications-outline"
-          size={24}
-          color={COLORS.textPrimary}
-        />
+        <View style={styles.iconPill}>
+          <Ionicons
+            name="notifications-outline"
+            size={18}
+            color={COLORS.textPrimary}
+          />
+        </View>
         <Text style={styles.navLabel}>Reminders</Text>
-      </TouchableOpacity>
+      </PressableScale>
 
       <View style={styles.divider} />
 
-      <TouchableOpacity
+      <PressableScale
         style={styles.navItem}
         onPress={openSettings}
-        activeOpacity={0.7}
+        scaleTo={0.96}
         accessibilityRole="button"
         accessibilityLabel="Open Settings"
       >
-        <Ionicons
-          name="settings-outline"
-          size={24}
-          color={COLORS.textPrimary}
-        />
+        <View style={styles.iconPill}>
+          <Ionicons
+            name="settings-outline"
+            size={18}
+            color={COLORS.textPrimary}
+          />
+        </View>
         <Text style={styles.navLabel}>Settings</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 };
@@ -56,39 +55,41 @@ export default React.memo(BottomNav);
 
 const styles = StyleSheet.create({
   container: {
+    width: "100%",
+    height: LAYOUT.heights.bottomBar,
     flexDirection: "row",
-    justifyContent: "space-evenly",
     alignItems: "center",
-    backgroundColor: COLORS.background,
-    paddingTop: LAYOUT.spacing.s,
-    paddingBottom: Platform.OS === "ios" ? 0 : LAYOUT.spacing.s,
-
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 8,
   },
   navItem: {
+    flex: 1,
+    height: "100%",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 12,
+  },
+  iconPill: {
+    width: 28,
+    height: 28,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
   navLabel: {
-    ...TOPOGRAPHY.label,
+    ...TYPOGRAPHY.cardTitle,
+    fontSize: 13,
+    fontWeight: "600",
     color: COLORS.textPrimary,
-    letterSpacing: 0.2,
   },
   divider: {
     width: 1,
-    height: 24,
+    height: 22,
     backgroundColor: COLORS.border,
   },
 });
