@@ -9,7 +9,7 @@ import {
   Alert,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { TOPOGRAPHY } from "../../constants/typography";
+import { TYPOGRAPHY } from "../../constants/typography";
 import { COLORS } from "../../constants/colors";
 import { LAYOUT } from "../../constants/layout";
 import AppButton from "../ui/AppButton";
@@ -88,28 +88,31 @@ export default function ReminderForm({
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={styles.scrollContent}
         onScrollBeginDrag={handleInteraction}
         nestedScrollEnabled={true}
       >
-        <AppInput
-          label="Title"
-          value={title}
-          onChangeText={setTitle}
-          placeholder="e.g. Read Surah Yaseen"
-          onFocus={handleInteraction}
-        />
+        <View style={styles.sectionCard}>
+          <AppInput
+            label="Title"
+            value={title}
+            onChangeText={setTitle}
+            placeholder="e.g. Read Surah Yaseen"
+            onFocus={handleInteraction}
+          />
 
-        <AppInput
-          label="Description (Optional)"
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Add details..."
-          multiline
-          onFocus={handleInteraction}
-        />
+          <AppInput
+            label="Notes (optional)"
+            value={description}
+            onChangeText={setDescription}
+            placeholder="Add details..."
+            multiline
+            onFocus={handleInteraction}
+            containerStyle={{ marginBottom: 0 }}
+          />
+        </View>
 
-        <Text style={styles.sectionHeader}>When should we remind you?</Text>
+        <Text style={styles.sectionHeader}>SCHEDULE</Text>
         <DateTimeSection
           date={date}
           onDatePress={() => showMode("date")}
@@ -128,18 +131,20 @@ export default function ReminderForm({
           />
         )}
 
-        <Text style={styles.sectionHeader}>Notification Time</Text>
-        <AlertsSection
-          selectedAlerts={selectedAlerts}
-          onToggleAlert={(id) => {
-            handleInteraction();
-            handleToggleAlert(id);
-          }}
-          customDays={customDays}
-          onCustomDaysChange={handleCustomDaysChange}
-        />
+        <Text style={styles.sectionHeader}>ALERTS</Text>
+        <View style={styles.sectionCard}>
+          <AlertsSection
+            selectedAlerts={selectedAlerts}
+            onToggleAlert={(id) => {
+              handleInteraction();
+              handleToggleAlert(id);
+            }}
+            customDays={customDays}
+            onCustomDaysChange={handleCustomDaysChange}
+          />
+        </View>
 
-        <Text style={styles.sectionHeader}>Snooze Duration</Text>
+        <Text style={styles.sectionHeader}>SNOOZE</Text>
         <SnoozeSection
           snoozeMinutes={snoozeMinutes}
           onSelect={(val) => {
@@ -148,7 +153,7 @@ export default function ReminderForm({
           }}
         />
 
-        <Text style={styles.sectionHeader}>Reminder Sound</Text>
+        <Text style={styles.sectionHeader}>ALARM SOUND</Text>
         <SoundSelector
           ref={soundSelectorRef}
           selectedSoundId={soundId}
@@ -158,9 +163,9 @@ export default function ReminderForm({
 
       <View style={styles.formActions}>
         <AppButton title="Cancel" onPress={onCancel} variant="secondary" />
-        <View style={{ width: LAYOUT.spacing.m }} />
+        <View style={{ width: LAYOUT.spacing.s }} />
         <AppButton
-          title={initialData ? "Update Reminder" : "Set Reminder"}
+          title={initialData ? "Save Changes" : "Set Reminder"}
           onPress={handleSave}
           variant="primary"
         />
@@ -172,19 +177,29 @@ export default function ReminderForm({
 const styles = StyleSheet.create({
   formContainer: {
     flex: 1,
-    paddingTop: 8,
+  },
+  scrollContent: {
+    paddingTop: LAYOUT.spacing.sm,
+    paddingBottom: LAYOUT.spacing.l,
+  },
+  sectionCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: LAYOUT.spacing.sm,
   },
   sectionHeader: {
-    ...TOPOGRAPHY.label,
-    marginTop: 24,
-    marginBottom: 12,
+    ...TYPOGRAPHY.sectionHeader,
+    marginTop: LAYOUT.spacing.m,
+    marginBottom: 6,
+    marginLeft: 2,
   },
   formActions: {
     flexDirection: "row",
-    marginTop: "auto",
-    paddingBottom: LAYOUT.spacing.m + LAYOUT.spacing.xs,
+    paddingVertical: LAYOUT.spacing.sm,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingTop: LAYOUT.spacing.m,
+    backgroundColor: COLORS.background,
   },
 });

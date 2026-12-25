@@ -1,32 +1,41 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
-import { TOPOGRAPHY } from "../../constants/typography";
+import { TYPOGRAPHY } from "../../constants/typography";
 import { LAYOUT } from "../../constants/layout";
+import PressableScale from "../ui/PressableScale";
 
 export default function DateTimeSection({ date, onDatePress, onTimePress }) {
   return (
     <View style={styles.dateTimeRow}>
-      <TouchableOpacity style={styles.dateTimeCard} onPress={onDatePress}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="calendar" size={20} color={COLORS.primary} />
+      <PressableScale
+        style={styles.dateTimeCard}
+        onPress={onDatePress}
+        accessibilityRole="button"
+        accessibilityLabel="Select date"
+      >
+        <View style={styles.iconBox}>
+          <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
         </View>
-        <View>
+        <View style={styles.textWrap}>
           <Text style={styles.cardLabel}>Date</Text>
           <Text style={styles.cardValue}>
             {date.toLocaleDateString("en-GB")}
           </Text>
         </View>
-      </TouchableOpacity>
+      </PressableScale>
 
-      <TouchableOpacity style={styles.dateTimeCard} onPress={onTimePress}>
-        <View
-          style={[styles.iconCircle, { backgroundColor: COLORS.successBg }]}
-        >
-          <Ionicons name="time" size={20} color={COLORS.success} />
+      <PressableScale
+        style={styles.dateTimeCard}
+        onPress={onTimePress}
+        accessibilityRole="button"
+        accessibilityLabel="Select time"
+      >
+        <View style={[styles.iconBox, { backgroundColor: COLORS.successBg }]}>
+          <Ionicons name="time-outline" size={16} color={COLORS.success} />
         </View>
-        <View>
+        <View style={styles.textWrap}>
           <Text style={styles.cardLabel}>Time</Text>
           <Text style={styles.cardValue}>
             {date.toLocaleTimeString([], {
@@ -36,7 +45,7 @@ export default function DateTimeSection({ date, onDatePress, onTimePress }) {
             })}
           </Text>
         </View>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 }
@@ -44,39 +53,39 @@ export default function DateTimeSection({ date, onDatePress, onTimePress }) {
 const styles = StyleSheet.create({
   dateTimeRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: LAYOUT.spacing.s,
   },
   dateTimeCard: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: COLORS.surface,
-    padding: LAYOUT.spacing.m - LAYOUT.spacing.xs,
-    borderRadius: LAYOUT.radius.large,
+    paddingHorizontal: LAYOUT.spacing.sm,
+    paddingVertical: 10,
+    borderRadius: LAYOUT.radius.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    gap: 10,
   },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  iconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: LAYOUT.radius.sm,
     backgroundColor: COLORS.primaryBg,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
+  },
+  textWrap: {
+    flex: 1,
   },
   cardLabel: {
-    ...TOPOGRAPHY.meta,
-    color: COLORS.textSecondary,
+    ...TYPOGRAPHY.badge,
+    color: COLORS.textTertiary,
   },
   cardValue: {
-    ...TOPOGRAPHY.body,
-    fontWeight: "600",
-    marginTop: 2,
+    ...TYPOGRAPHY.cardTitle,
+    fontVariant: ["tabular-nums"],
+    fontSize: 13,
+    marginTop: 1,
   },
 });

@@ -1,21 +1,20 @@
-import React from "react";
+import React, { useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  FlatList,
   StyleSheet,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { createAudioPlayer } from "expo-audio";
 import { REMINDER_CONFIG } from "../../constants/reminderConfig";
 import { COLORS } from "../../constants/colors";
-import { TOPOGRAPHY } from "../../constants/typography";
+import { TYPOGRAPHY } from "../../constants/typography";
+import { LAYOUT } from "../../constants/layout";
+import PressableScale from "../ui/PressableScale";
 
-import { createAudioPlayer } from "expo-audio";
-import { useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
-
-// Map sound IDs to local assets
 const SOUND_FILES = {
   default: require("../../../assets/sounds/custom_alarm_1.ogg"),
   digital: require("../../../assets/sounds/digital_watch_alarm_long.ogg"),
@@ -28,6 +27,7 @@ const SOUND_FILES = {
 
 const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
   const playerRef = useRef(null);
+  const expandAnim = useRef(new Animated.Value(0)).current;
   const [isExpanded, setIsExpanded] = useState(false);
   const [tempSelectedId, setTempSelectedId] = useState(selectedSoundId);
 
@@ -49,10 +49,19 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
   }, [selectedSoundId]);
 
   useEffect(() => {
-    return () => {
-      releasePlayer();
-    };
+    return () => releasePlayer();
   }, []);
+
+  useEffect(() => {
+    if (isExpanded) {
+      expandAnim.setValue(0);
+      Animated.timing(expandAnim, {
+        toValue: 1,
+        duration: LAYOUT.motion.fast,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isExpanded, expandAnim]);
 
   useImperativeHandle(ref, () => ({
     stopPreview: async () => {
@@ -63,7 +72,6 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
   const playSound = (soundId) => {
     try {
       releasePlayer();
-
       const source = SOUND_FILES[soundId] || SOUND_FILES.default;
       const newPlayer = createAudioPlayer(source);
       playerRef.current = newPlayer;
@@ -79,6 +87,7 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
   };
 
   const handleApply = () => {
+    releasePlayer();
     onSelect(tempSelectedId);
     setIsExpanded(false);
   };
@@ -89,51 +98,64 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
 
   return (
     <View style={styles.container}>
-      {/* Dropdown Header */}
-      <TouchableOpacity
+      <PressableScale
         style={styles.header}
         onPress={() => setIsExpanded(!isExpanded)}
-        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`Alarm sound, currently ${selectedSound.label}`}
       >
         <View style={styles.headerContent}>
           <View style={styles.iconContainer}>
-            <Ionicons name="musical-note" size={18} color={COLORS.primary} />
+            <Ionicons name="musical-note" size={16} color={COLORS.primary} />
           </View>
           <Text style={styles.headerLabel}>{selectedSound.label}</Text>
         </View>
         <Ionicons
           name={isExpanded ? "chevron-up" : "chevron-down"}
-          size={20}
+          size={16}
           color={COLORS.textSecondary}
         />
-      </TouchableOpacity>
+      </PressableScale>
 
-      {/* Expanded List */}
       {isExpanded && (
-        <View style={styles.dropdownContainer}>
+        <Animated.View
+          style={[
+            styles.dropdownContainer,
+            {
+              opacity: expandAnim,
+              transform: [
+                {
+                  translateY: expandAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-6, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <ScrollView style={styles.dropdownList} nestedScrollEnabled={true}>
-            {REMINDER_CONFIG.SOUNDS.map((soundItem) => {
+            {REMINDER_CONFIG.SOUNDS.map((soundItem, index) => {
               const isSelected = tempSelectedId === soundItem.id;
+              const isLast = index === REMINDER_CONFIG.SOUNDS.length - 1;
               return (
                 <TouchableOpacity
                   key={soundItem.id}
-                  style={[styles.option, isSelected && styles.selectedOption]}
+                  style={[
+                    styles.option,
+                    isSelected && styles.selectedOption,
+                    !isLast && styles.optionBorder,
+                  ]}
                   onPress={() => handlePreview(soundItem.id)}
                   activeOpacity={0.7}
                 >
                   <View
                     style={[
-                      styles.optionIcon,
-                      isSelected && styles.selectedOptionIcon,
+                      styles.radioOuter,
+                      isSelected && styles.radioOuterSelected,
                     ]}
                   >
-                    {isSelected && (
-                      <Ionicons
-                        name="checkmark"
-                        size={14}
-                        color={COLORS.white}
-                      />
-                    )}
+                    {isSelected && <View style={styles.radioInner} />}
                   </View>
                   <Text
                     style={[
@@ -145,7 +167,7 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
                   </Text>
                   {isSelected && (
                     <Ionicons
-                      name="volume-medium"
+                      name="volume-medium-outline"
                       size={16}
                       color={COLORS.primary}
                     />
@@ -154,14 +176,15 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
               );
             })}
           </ScrollView>
-          <TouchableOpacity
+          <PressableScale
             style={styles.applyButton}
             onPress={handleApply}
-            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Apply selected sound"
           >
-            <Text style={styles.applyButtonText}>Apply</Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={styles.applyButtonText}>Apply Sound</Text>
+          </PressableScale>
+        </Animated.View>
       )}
     </View>
   );
@@ -171,76 +194,82 @@ export default SoundSelector;
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: 8,
+    marginBottom: LAYOUT.spacing.s,
   },
   header: {
+    height: 46,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    borderRadius: LAYOUT.radius.md,
+    paddingHorizontal: LAYOUT.spacing.sm,
   },
   headerContent: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
   },
   iconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.inputBg,
+    width: 28,
+    height: 28,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.primaryBg,
     alignItems: "center",
     justifyContent: "center",
   },
   headerLabel: {
-    ...TOPOGRAPHY.body,
-    fontWeight: "600",
-    color: COLORS.textPrimary,
+    ...TYPOGRAPHY.cardTitle,
+    fontSize: 13,
   },
   dropdownContainer: {
-    marginTop: 8,
-    backgroundColor: COLORS.white,
+    marginTop: 6,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
+    borderRadius: LAYOUT.radius.md,
     overflow: "hidden",
   },
   dropdownList: {
-    maxHeight: 250,
+    maxHeight: 220,
   },
   option: {
+    height: 40,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: LAYOUT.spacing.sm,
+    gap: 10,
+  },
+  optionBorder: {
     borderBottomWidth: 1,
     borderBottomColor: COLORS.inputBg,
-    gap: 12,
   },
   selectedOption: {
     backgroundColor: COLORS.primaryBg,
   },
-  optionIcon: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+  radioOuter: {
+    width: 16,
+    height: 16,
+    borderRadius: LAYOUT.radius.pill,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderDark,
     alignItems: "center",
     justifyContent: "center",
   },
-  selectedOptionIcon: {
-    backgroundColor: COLORS.primary,
+  radioOuterSelected: {
     borderColor: COLORS.primary,
   },
+  radioInner: {
+    width: 8,
+    height: 8,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.primary,
+  },
   optionLabel: {
-    ...TOPOGRAPHY.body,
-    color: COLORS.textPrimary,
+    ...TYPOGRAPHY.body,
+    fontSize: 13,
     flex: 1,
   },
   selectedOptionLabel: {
@@ -248,13 +277,14 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
   },
   applyButton: {
+    height: 40,
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   applyButtonText: {
-    ...TOPOGRAPHY.button,
+    ...TYPOGRAPHY.button,
+    fontSize: 13,
     color: COLORS.white,
   },
 });

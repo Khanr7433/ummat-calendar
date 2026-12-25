@@ -1,9 +1,11 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import AppInput from "../ui/AppInput";
+import PressableScale from "../ui/PressableScale";
 import { COLORS } from "../../constants/colors";
+import { TYPOGRAPHY } from "../../constants/typography";
+import { LAYOUT } from "../../constants/layout";
 import { ALERT_OPTIONS, ALERT_TYPES } from "../../constants/reminderConfig";
-import { TOPOGRAPHY } from "../../constants/typography";
 
 export default function AlertsSection({
   selectedAlerts,
@@ -11,6 +13,10 @@ export default function AlertsSection({
   customDays,
   onCustomDaysChange,
 }) {
+  const hasCustom = selectedAlerts.some((a) =>
+    a.startsWith(ALERT_TYPES.CUSTOM_PREFIX),
+  );
+
   return (
     <View>
       <View style={styles.alertOptionsContainer}>
@@ -22,7 +28,7 @@ export default function AlertsSection({
                 a.startsWith(ALERT_TYPES.CUSTOM_PREFIX)),
           );
           return (
-            <TouchableOpacity
+            <PressableScale
               key={option.id}
               style={[styles.alertChip, isSelected && styles.alertChipActive]}
               onPress={() => onToggleAlert(option.id)}
@@ -38,12 +44,12 @@ export default function AlertsSection({
               >
                 {option.label}
               </Text>
-            </TouchableOpacity>
+            </PressableScale>
           );
         })}
       </View>
 
-      {selectedAlerts.some((a) => a.startsWith(ALERT_TYPES.CUSTOM_PREFIX)) && (
+      {hasCustom && (
         <View style={styles.customDaysRow}>
           <Text style={styles.customLabel}>Notify</Text>
           <AppInput
@@ -54,7 +60,7 @@ export default function AlertsSection({
             }}
             keyboardType="number-pad"
             maxLength={3}
-            style={{ width: 60, marginBottom: 0 }}
+            style={styles.daysInput}
             containerStyle={{ marginBottom: 0 }}
           />
           <Text style={styles.customLabel}>days before</Text>
@@ -68,35 +74,50 @@ const styles = StyleSheet.create({
   alertOptionsContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: 6,
   },
   alertChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: COLORS.surface,
+    height: LAYOUT.heights.chip,
+    paddingHorizontal: 10,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
     borderWidth: 1,
     borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
   alertChipActive: {
     backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryDark,
   },
   alertChipText: {
-    ...TOPOGRAPHY.caption,
+    ...TYPOGRAPHY.caption,
+    fontSize: 12,
+    fontWeight: "500",
     color: COLORS.textSecondary,
   },
   alertChipTextActive: {
     color: COLORS.white,
+    fontWeight: "600",
   },
   customDaysRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
-    gap: 12,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    gap: 8,
+  },
+  daysInput: {
+    width: 56,
+    minHeight: 36,
+    paddingVertical: 6,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
   },
   customLabel: {
-    ...TOPOGRAPHY.bodySecondary,
+    ...TYPOGRAPHY.caption,
     color: COLORS.textPrimary,
   },
 });

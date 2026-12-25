@@ -6,13 +6,13 @@ import {
   Alert,
   BackHandler,
   StyleSheet,
-  LayoutAnimation,
-  Platform,
-  UIManager,
+  Animated,
 } from "react-native";
 import { ReminderService } from "../services/ReminderService";
 import { sortReminders } from "../utils/reminderUtils";
 import { COLORS } from "../constants/colors";
+import { TYPOGRAPHY } from "../constants/typography";
+import { LAYOUT } from "../constants/layout";
 
 import ModalContainer from "./ui/ModalContainer";
 import ModalHeader from "./ui/ModalHeader";
@@ -25,22 +25,23 @@ export default function RemindersModal({ visible, onClose }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingReminder, setEditingReminder] = useState(null);
 
-  // Ref to track dirty state in child form
   const hasUnsavedChangesRef = useRef(false);
-
-  useEffect(() => {
-    if (Platform.OS === "android") {
-      if (UIManager.setLayoutAnimationEnabledExperimental) {
-        UIManager.setLayoutAnimationEnabledExperimental(true);
-      }
-    }
-  }, []);
+  const contentFade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (visible) {
       loadReminders();
     }
   }, [visible]);
+
+  useEffect(() => {
+    contentFade.setValue(0);
+    Animated.timing(contentFade, {
+      toValue: 1,
+      duration: LAYOUT.motion.fast,
+      useNativeDriver: true,
+    }).start();
+  }, [showAddForm, contentFade]);
 
   useEffect(() => {
     const backAction = () => {
@@ -65,9 +66,7 @@ export default function RemindersModal({ visible, onClose }) {
 
   const loadReminders = async () => {
     const data = await ReminderService.getReminders();
-    const sortedData = sortReminders(data);
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setReminders(sortedData);
+    setReminders(sortReminders(data));
   };
 
   const handleEditPress = (reminder) => {
@@ -107,10 +106,8 @@ export default function RemindersModal({ visible, onClose }) {
           ...formData,
           id: editingReminder.id,
         });
-        Alert.alert("Success", "Reminder updated!");
       } else {
         await ReminderService.addReminder(formData);
-        Alert.alert("Success", "Reminder scheduled!");
       }
 
       resetForm();
@@ -159,7 +156,7 @@ export default function RemindersModal({ visible, onClose }) {
           showAddForm
             ? editingReminder
               ? "Edit Reminder"
-              : "Add Reminder"
+              : "New Reminder"
             : "Reminders"
         }
         leftIcon="arrow-back"
@@ -168,24 +165,31 @@ export default function RemindersModal({ visible, onClose }) {
         onRightPress={() => setShowAddForm(true)}
       />
 
-      <View style={styles.contentContainer}>
+      <Animated.View style={[styles.contentContainer, { opacity: contentFade }]}>
         {!showAddForm ? (
-          <>
-            {reminders.length === 0 ? (
-              <EmptyState text="No reminders set.">
-                Tap the <Text style={styles.plusSymbol}>+</Text> button to add a
-                reminder.
-              </EmptyState>
-            ) : (
-              <FlatList
-                data={reminders}
-                renderItem={renderItem}
-                keyExtractor={(item) => item.id}
-                contentContainerStyle={styles.listContent}
-                showsVerticalScrollIndicator={false}
-              />
-            )}
-          </>
+          reminders.length === 0 ? (
+            <EmptyState
+              icon="notifications-outline"
+              text="No reminders yet"
+            >
+              Tap <Text style={styles.plusSymbol}>+</Text> in the top corner to
+              schedule one.
+            </EmptyState>
+          ) : (
+            <FlatList
+              data={reminders}
+              renderItem={renderItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              ListHeaderComponent={
+                <Text style={styles.listCount}>
+                  {reminders.length}{" "}
+                  {reminders.length === 1 ? "REMINDER" : "REMINDERS"}
+                </Text>
+              }
+            />
+          )
         ) : (
           <ReminderForm
             initialData={editingReminder}
@@ -194,7 +198,7 @@ export default function RemindersModal({ visible, onClose }) {
             hasUnsavedChangesRef={hasUnsavedChangesRef}
           />
         )}
-      </View>
+      </Animated.View>
     </ModalContainer>
   );
 }
@@ -202,12 +206,16 @@ export default function RemindersModal({ visible, onClose }) {
 const styles = StyleSheet.create({
   contentContainer: {
     flex: 1,
-    paddingHorizontal: 16,
-    // Background handled by ModalContainer
+    paddingHorizontal: LAYOUT.spacing.m,
   },
   listContent: {
-    paddingTop: 16,
-    paddingBottom: 100,
+    paddingTop: LAYOUT.spacing.sm,
+    paddingBottom: 48,
+  },
+  listCount: {
+    ...TYPOGRAPHY.sectionHeader,
+    marginBottom: LAYOUT.spacing.s,
+    marginLeft: 2,
   },
   plusSymbol: {
     fontWeight: "700",
