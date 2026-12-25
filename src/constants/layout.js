@@ -7,6 +7,14 @@ export const SCREEN_HEIGHT = height;
 
 export const LAYOUT = {
   smallDeviceHeight: 700,
+  breakpoints: {
+    compactWidth: 360,
+    smallHeight: 700,
+    shortHeight: 640,
+    tabletWidth: 600,
+    contentMaxWidth: 640,
+    sheetMaxWidth: 480,
+  },
   hairline: StyleSheet.hairlineWidth || 1,
   spacing: {
     xs: 4,

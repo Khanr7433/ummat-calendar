@@ -1,25 +1,26 @@
-import { useState, useEffect } from "react";
-import { Dimensions } from "react-native";
+import { useWindowDimensions } from "react-native";
 import { LAYOUT } from "../constants/layout";
 
 export const useScreenDimensions = () => {
-  const [dimensions, setDimensions] = useState({
-    width: Dimensions.get("window").width,
-    height: Dimensions.get("window").height,
-  });
+  const { width, height, fontScale } = useWindowDimensions();
 
-  useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", ({ window }) => {
-      setDimensions({ width: window.width, height: window.height });
-    });
-
-    return () => subscription?.remove();
-  }, []);
-
-  const isSmallDevice = dimensions.height < LAYOUT.smallDeviceHeight;
+  const isCompact = width < LAYOUT.breakpoints.compactWidth;
+  const isShort = height < LAYOUT.breakpoints.smallHeight;
+  const isVeryShort = height < LAYOUT.breakpoints.shortHeight;
+  const isTablet = width >= LAYOUT.breakpoints.tabletWidth;
+  const isLandscape = width > height;
 
   return {
-    ...dimensions,
-    isSmallDevice,
+    width,
+    height,
+    fontScale,
+    isCompact,
+    isShort,
+    isVeryShort,
+    isSmallDevice: isShort,
+    isTablet,
+    isLandscape,
+    contentMaxWidth: LAYOUT.breakpoints.contentMaxWidth,
+    sheetMaxWidth: LAYOUT.breakpoints.sheetMaxWidth,
   };
 };
