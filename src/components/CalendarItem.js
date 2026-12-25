@@ -129,16 +129,18 @@ const CalendarItem = memo(
             >
               <Pdf
                 source={{ uri: pdfSource.uri, cache: true }}
-                singlePage={true}
+                page={1}
+                singlePage={false}
+                enableDoubleTapZoom={true}
                 trustAllCerts={false}
                 minScale={1}
                 maxScale={4}
                 scale={1}
-                fitPolicy={2}
+                fitPolicy={0}
                 enablePaging={false}
                 enableAntialiasing={true}
                 spacing={0}
-                style={{ width: maxWidth, height: maxHeight, backgroundColor: COLORS.surface }}
+                style={{ width: maxWidth, height: maxHeight, backgroundColor: COLORS.background }}
                 onLoadComplete={handlePdfLoad}
                 onScaleChanged={(scale) => {
                   setIsScrollEnabled(scale <= 1.05);
