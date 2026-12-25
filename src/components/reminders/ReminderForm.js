@@ -126,6 +126,7 @@ export default function ReminderForm({
             mode={mode}
             is24Hour={false}
             display="default"
+            themeVariant="light"
             onChange={onChangeDate}
             minimumDate={new Date()}
           />
