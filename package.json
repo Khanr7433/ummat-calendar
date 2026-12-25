@@ -34,7 +34,9 @@
     "expo-task-manager": "~58.0.17",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-blob-util": "^1.2.0",
     "react-native-default-preference": "^1.4.4",
+    "react-native-pdf": "^7.0.5",
     "react-native-safe-area-context": "~5.11.1",
     "sp-react-native-in-app-updates": "^1.5.0"
   },
