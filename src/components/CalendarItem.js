@@ -61,11 +61,8 @@ const CalendarItem = memo(
       reveal();
     };
 
-    const handlePdfLoad = (numberOfPages, filePath, size) => {
+    const handlePdfLoad = () => {
       setLoading(false);
-      if (size?.width && size?.height) {
-        setAspectRatio(size.width / size.height);
-      }
       reveal();
     };
 
@@ -114,7 +111,8 @@ const CalendarItem = memo(
           <View
             style={[
               styles.cardFrame,
-              { width: finalDimensions.width, height: finalDimensions.height },
+              styles.pdfCardFrame,
+              { width: maxWidth, height: maxHeight },
             ]}
           >
             {loading && (
@@ -124,10 +122,9 @@ const CalendarItem = memo(
             )}
             <Animated.View
               style={{
-                width: finalDimensions.width,
-                height: finalDimensions.height,
+                width: maxWidth,
+                height: maxHeight,
                 opacity: fadeAnim,
-                transform: [{ scale: scaleAnim }],
               }}
             >
               <Pdf
@@ -136,9 +133,12 @@ const CalendarItem = memo(
                 trustAllCerts={false}
                 minScale={1}
                 maxScale={4}
+                scale={1}
                 fitPolicy={2}
                 enablePaging={false}
-                style={styles.pdf}
+                enableAntialiasing={true}
+                spacing={0}
+                style={{ width: maxWidth, height: maxHeight, backgroundColor: COLORS.surface }}
                 onLoadComplete={handlePdfLoad}
                 onScaleChanged={(scale) => {
                   setIsScrollEnabled(scale <= 1.05);
@@ -244,6 +244,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: "hidden",
+  },
+  pdfCardFrame: {
+    borderWidth: 0,
+    backgroundColor: "transparent",
   },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,
