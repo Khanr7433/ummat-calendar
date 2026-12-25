@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { View, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import CustomSplashScreen from "./src/screens/CustomSplashScreen";
@@ -32,12 +33,21 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <AppProvider>
-        <HomeScreen />
-      </AppProvider>
-      {!appIsReady && (
-        <CustomSplashScreen onFinish={() => setAppIsReady(true)} />
-      )}
+      <View style={styles.root}>
+        <AppProvider>
+          <HomeScreen />
+        </AppProvider>
+        {!appIsReady && (
+          <CustomSplashScreen onFinish={() => setAppIsReady(true)} />
+        )}
+      </View>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    position: "relative",
+  },
+});

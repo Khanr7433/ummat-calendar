@@ -120,8 +120,13 @@ export default function CustomSplashScreen({ onFinish }) {
 
 const styles = StyleSheet.create({
   splashContainer: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     zIndex: 999,
+    elevation: 999,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: COLORS.surface,
