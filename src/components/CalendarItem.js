@@ -1,7 +1,7 @@
-import { View, StyleSheet, ActivityIndicator } from "react-native";
+import React, { memo, useState, useMemo, useRef, useEffect } from "react";
+import { View, StyleSheet, ActivityIndicator, Animated } from "react-native";
 import { Image } from "expo-image";
 import { ReactNativeZoomableView } from "@dudigital/react-native-zoomable-view";
-import React, { memo, useState, useMemo } from "react";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
@@ -12,14 +12,39 @@ const CalendarItem = memo(
     const [loading, setLoading] = useState(true);
     const [aspectRatio, setAspectRatio] = useState(null);
 
-    // Reset loading state when the item or side changes
-    React.useEffect(() => {
+    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new Animated.Value(0.985)).current;
+
+    useEffect(() => {
       setLoading(true);
-    }, [showBack, item]);
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.985);
+    }, [showBack, item, fadeAnim, scaleAnim]);
+
+    const handleLoad = (e) => {
+      setLoading(false);
+      const { width: imgW, height: imgH } = e.source || {};
+      if (imgW && imgH) {
+        setAspectRatio(imgW / imgH);
+      }
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: LAYOUT.motion.normal,
+          useNativeDriver: true,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          tension: 200,
+          friction: 24,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    };
 
     const containerStyle = useMemo(
       () => ({
-        width: width,
+        width,
         height: "100%",
         alignItems: "center",
         justifyContent: "center",
@@ -33,24 +58,11 @@ const CalendarItem = memo(
       }
 
       const heightAtMaxWidth = maxWidth / aspectRatio;
-
       if (heightAtMaxWidth <= maxHeight) {
         return { width: maxWidth, height: heightAtMaxWidth };
-      } else {
-        const widthAtMaxHeight = maxHeight * aspectRatio;
-        return { width: widthAtMaxHeight, height: maxHeight };
       }
+      return { width: maxHeight * aspectRatio, height: maxHeight };
     }, [maxWidth, maxHeight, aspectRatio]);
-
-    const imageStyle = useMemo(
-      () => ({
-        ...styles.image,
-        width: finalImageDimensions.width,
-        height: finalImageDimensions.height,
-        opacity: loading ? 0 : 1,
-      }),
-      [finalImageDimensions, loading],
-    );
 
     return (
       <View style={containerStyle}>
@@ -62,37 +74,46 @@ const CalendarItem = memo(
           bindToBorders={true}
           style={styles.zoomableView}
           onZoomAfter={(event, gestureState, zoomableViewEventObject) => {
-            if (zoomableViewEventObject.zoomLevel > 1) {
-              setIsScrollEnabled(false);
-            } else {
-              setIsScrollEnabled(true);
-            }
+            setIsScrollEnabled(zoomableViewEventObject.zoomLevel <= 1);
           }}
           movementSensibility={1.3}
         >
-          <View style={styles.cardContainer}>
+          <View
+            style={[
+              styles.cardFrame,
+              {
+                width: finalImageDimensions.width,
+                height: finalImageDimensions.height,
+              },
+            ]}
+          >
             {loading && (
-              <ActivityIndicator
-                size="large"
-                color={COLORS.primary}
-                style={styles.loader}
-              />
+              <View style={styles.loaderOverlay}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
             )}
-            <Image
-              source={showBack ? item.backImage : item.frontImage}
-              style={imageStyle}
-              contentFit="contain"
-              quality={100}
-              cachePolicy="disk"
-              onLoad={(e) => {
-                setLoading(false);
-                const { width, height } = e.source;
-                if (width && height) {
-                  setAspectRatio(width / height);
-                }
+            <Animated.View
+              style={{
+                width: finalImageDimensions.width,
+                height: finalImageDimensions.height,
+                opacity: fadeAnim,
+                transform: [{ scale: scaleAnim }],
               }}
-              onError={() => setLoading(false)}
-            />
+            >
+              <Image
+                source={showBack ? item.backImage : item.frontImage}
+                style={styles.image}
+                contentFit="contain"
+                quality={100}
+                cachePolicy="disk"
+                onLoad={handleLoad}
+                onError={() => {
+                  setLoading(false);
+                  fadeAnim.setValue(1);
+                  scaleAnim.setValue(1);
+                }}
+              />
+            </Animated.View>
           </View>
         </ReactNativeZoomableView>
       </View>
@@ -107,27 +128,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardContainer: {
-    backgroundColor: COLORS.background,
-    borderRadius: 0,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
-    overflow: "visible",
-    padding: 0,
+  cardFrame: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: "hidden",
   },
-  loader: {
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    zIndex: 10,
-    marginTop: -15,
-    marginLeft: -15,
+  loaderOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.surfaceAlt,
+    zIndex: 5,
   },
   image: {
-    borderRadius: 0,
+    width: "100%",
+    height: "100%",
   },
 });
 

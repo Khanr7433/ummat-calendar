@@ -1,49 +1,48 @@
 import React, { useEffect, useRef } from "react";
-import { View, Text, Image, Animated, Easing, StyleSheet } from "react-native";
+import { View, Text, Animated, Easing, StyleSheet } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import Constants from "expo-constants";
 import { COLORS } from "../constants/colors";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
+import { LAYOUT } from "../constants/layout";
 
 SplashScreen.preventAutoHideAsync({
   fade: true,
   duration: 50,
 });
 
-const SPLASH_DURATION_MS = 1200;
+const SPLASH_DURATION_MS = 1000;
 
 export default function CustomSplashScreen({ onFinish }) {
-  // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const overlayFadeAnim = useRef(new Animated.Value(1)).current;
-  const scaleAnim = useRef(new Animated.Value(0.3)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
+  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const slideAnim = useRef(new Animated.Value(14)).current;
 
   useEffect(() => {
     let isCancelled = false;
 
     async function prepare() {
       try {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 40));
         await SplashScreen.hideAsync();
 
-        // Start animations
         Animated.parallel([
           Animated.timing(fadeAnim, {
             toValue: 1,
-            duration: 600,
+            duration: 380,
             useNativeDriver: true,
           }),
           Animated.spring(scaleAnim, {
             toValue: 1,
-            friction: 6,
-            tension: 40,
+            tension: 200,
+            friction: 22,
             useNativeDriver: true,
           }),
           Animated.timing(slideAnim, {
             toValue: 0,
-            duration: 600,
-            easing: Easing.out(Easing.exp),
+            duration: 380,
+            easing: Easing.out(Easing.cubic),
             useNativeDriver: true,
           }),
         ]).start();
@@ -53,10 +52,9 @@ export default function CustomSplashScreen({ onFinish }) {
         console.warn(e);
       } finally {
         if (!isCancelled) {
-          // Fade out overlay smoothly before unmounting
           Animated.timing(overlayFadeAnim, {
             toValue: 0,
-            duration: 300,
+            duration: 240,
             useNativeDriver: true,
           }).start(() => {
             if (!isCancelled) onFinish();
@@ -70,50 +68,41 @@ export default function CustomSplashScreen({ onFinish }) {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [fadeAnim, overlayFadeAnim, scaleAnim, slideAnim, onFinish]);
 
   return (
     <Animated.View
       pointerEvents="none"
       style={[styles.splashContainer, { opacity: overlayFadeAnim }]}
     >
-      <Animated.Image
-        source={require("../../assets/icon.png")}
-        style={[
-          styles.splashImage,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }],
-          },
-        ]}
-        resizeMode="contain"
-      />
       <Animated.View
-        style={{
-          opacity: fadeAnim,
-          transform: [{ translateY: slideAnim }],
-          alignItems: "center",
-        }}
+        style={[
+          styles.logoCard,
+          { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+        ]}
       >
-        <Text style={styles.splashTextTitle}>UMMAT CALENDAR</Text>
+        <Animated.Image
+          source={require("../../assets/icon.png")}
+          style={styles.splashImage}
+          resizeMode="contain"
+        />
+      </Animated.View>
+
+      <Animated.View
+        style={[
+          styles.textBlock,
+          { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+        ]}
+      >
+        <Text style={styles.splashTitle}>Ummat Calendar</Text>
         <View style={styles.divider} />
-        <Text style={styles.splashTextSubtitle}>
-          BY{"\n"}
-          <Text style={styles.splashTextSubtitleBold}>
-            MADRASA BAITUL ULOOM
-          </Text>
-          {"\n"}KONDHWA, PUNE-48
+        <Text style={styles.splashSubtitle}>
+          MADRASA BAITUL ULOOM · KONDHWA, PUNE
         </Text>
       </Animated.View>
-      <Animated.Text
-        style={{
-          position: "absolute",
-          bottom: 40,
-          opacity: fadeAnim,
-          ...styles.versionText,
-        }}
-      >
-        Version {Constants.expoConfig?.version ?? "1.0.0"}
+
+      <Animated.Text style={[styles.versionText, { opacity: fadeAnim }]}>
+        v{Constants.expoConfig?.version ?? "1.0.0"}
       </Animated.Text>
     </Animated.View>
   );
@@ -125,45 +114,51 @@ const styles = StyleSheet.create({
     zIndex: 999,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: LAYOUT.spacing.xl,
+  },
+  logoCard: {
+    width: 108,
+    height: 108,
+    borderRadius: LAYOUT.radius.lg,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: LAYOUT.spacing.l,
   },
   splashImage: {
-    width: 180,
-    height: 180,
-    marginBottom: 32,
+    width: 78,
+    height: 78,
   },
-  splashTextTitle: {
-    fontSize: 28,
-    fontWeight: "800",
-    color: COLORS.primary, // Using Brand Color
-    marginBottom: 16,
-    textAlign: "center",
-    letterSpacing: 1,
+  textBlock: {
+    alignItems: "center",
+  },
+  splashTitle: {
+    ...TYPOGRAPHY.h1,
+    color: COLORS.textPrimary,
+    letterSpacing: -0.6,
+    marginBottom: 10,
   },
   divider: {
-    width: 40,
-    height: 4,
-    backgroundColor: COLORS.secondary, // Subtle divider
-    borderRadius: 2,
-    marginBottom: 16,
+    width: 28,
+    height: 2,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.primary,
+    marginBottom: 10,
   },
-  splashTextSubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    fontWeight: "600",
+  splashSubtitle: {
+    ...TYPOGRAPHY.sectionHeader,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: COLORS.textTertiary,
     textAlign: "center",
-    letterSpacing: 2,
-    lineHeight: 20,
-    textTransform: "uppercase",
-  },
-  splashTextSubtitleBold: {
-    fontWeight: "800",
-    color: COLORS.textPrimary,
   },
   versionText: {
-    ...TOPOGRAPHY.caption,
-    fontSize: 12,
+    position: "absolute",
+    bottom: 32,
+    ...TYPOGRAPHY.meta,
     color: COLORS.textTertiary,
-    letterSpacing: 1,
   },
 });

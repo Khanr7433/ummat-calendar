@@ -1,5 +1,6 @@
 import React, { useRef, useCallback } from "react";
 import { View, Text, FlatList, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
@@ -8,7 +9,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { COLORS } from "../constants/colors";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 
 import CalendarItem from "../components/CalendarItem";
@@ -25,7 +26,6 @@ export default function HomeScreen() {
   const flatListRef = useRef(null);
 
   const {
-    // State
     currentMonthIndex,
     isScrollEnabled,
     showBack,
@@ -38,29 +38,21 @@ export default function HomeScreen() {
     availableYears,
     selectedYear,
     setSelectedYear,
-
-    // Actions
     setCurrentMonthIndex,
     setIsScrollEnabled,
-    openMonthSelector,
     closeMonthSelector,
-    openSettings,
     closeSettings,
-    openReminders,
     closeReminders,
-    toggleFlip,
     setMonthIndex,
   } = useApp();
 
-  // Scroll to month when selected from modal (if needed effectively)
-  // Note: We handle the scroll in onSelectMonth wrapper below.
-
-  // Calculate dimensions reactively from window size
   const isSmallDevice = width < 375;
-  const paddingH = isSmallDevice ? 24 : 16; // 16 is LAYOUT.spacing.m
+  const paddingH = isSmallDevice ? 16 : 20;
   const maxWidth = width - paddingH;
-  const availableH = height * (isSmallDevice ? 0.7 : 0.8);
-  const maxHeight = availableH - (isSmallDevice ? 10 : 20);
+  const hasBanner = calendarStatus === "previous-year" && Boolean(selectedYear);
+  const availableH =
+    height - insets.top - insets.bottom - LAYOUT.heights.header - LAYOUT.heights.bottomBar - (hasBanner ? 66 : 36);
+  const maxHeight = Math.max(availableH, 240);
 
   const renderItem = useCallback(
     ({ item }) => (
@@ -89,8 +81,7 @@ export default function HomeScreen() {
   const handleScroll = (event) => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
     const index = Math.round(scrollPosition / width);
-    // Only update if changed to avoid unnecessary re-renders
-    if (index !== currentMonthIndex) {
+    if (index !== currentMonthIndex && index >= 0 && index < calendarData.length) {
       setCurrentMonthIndex(index);
     }
   };
@@ -146,50 +137,71 @@ export default function HomeScreen() {
       />
 
       <View style={styles.contentContainer}>
-        {calendarStatus === "previous-year" && selectedYear && (
+        {hasBanner && (
           <View style={styles.fallbackBanner}>
+            <Ionicons
+              name="information-circle-outline"
+              size={14}
+              color={COLORS.primary}
+            />
             <Text style={styles.fallbackBannerText}>
-              Showing {selectedYear} calendar — {systemYear} will be updated
-              soon.
+              Showing {selectedYear} · {systemYear} will be updated soon
             </Text>
           </View>
         )}
 
         {calendarStatus === "unavailable" || calendarData.length === 0 ? (
           <View style={styles.emptyWrapper}>
-            <EmptyState text="Calendar will be updated soon">
+            <EmptyState
+              icon="calendar-outline"
+              text="Calendar will be updated soon"
+            >
               The calendar for {systemYear} is not available yet. Please check
               back soon or verify your internet connection.
             </EmptyState>
           </View>
         ) : (
-          <FlatList
-            ref={flatListRef}
-            data={calendarData}
-            scrollEnabled={isScrollEnabled}
-            style={styles.flatList}
-            contentContainerStyle={{
-              flexGrow: 1,
-              justifyContent: "center",
-            }}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            initialScrollIndex={Math.min(
-              currentMonthIndex,
-              Math.max(calendarData.length - 1, 0),
-            )}
-            initialNumToRender={3}
-            maxToRenderPerBatch={5}
-            windowSize={5}
-            removeClippedSubviews={true}
-            keyExtractor={keyExtractor}
-            extraData={showBack}
-            onScroll={handleScroll}
-            scrollEventThrottle={16}
-            getItemLayout={getItemLayout}
-            renderItem={renderItem}
-          />
+          <>
+            <FlatList
+              ref={flatListRef}
+              data={calendarData}
+              scrollEnabled={isScrollEnabled}
+              style={styles.flatList}
+              contentContainerStyle={styles.listContent}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              initialScrollIndex={Math.min(
+                currentMonthIndex,
+                Math.max(calendarData.length - 1, 0),
+              )}
+              initialNumToRender={3}
+              maxToRenderPerBatch={5}
+              windowSize={5}
+              removeClippedSubviews={true}
+              keyExtractor={keyExtractor}
+              extraData={showBack}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
+              getItemLayout={getItemLayout}
+              renderItem={renderItem}
+            />
+
+            <View style={styles.indicatorRow} pointerEvents="none">
+              {calendarData.map((item, idx) => {
+                const isActive = idx === currentMonthIndex;
+                return (
+                  <View
+                    key={item.id}
+                    style={[
+                      styles.indicatorDot,
+                      isActive && styles.indicatorDotActive,
+                    ]}
+                  />
+                );
+              })}
+            </View>
+          </>
         )}
       </View>
 
@@ -207,7 +219,6 @@ export default function HomeScreen() {
       />
 
       <SettingsModal visible={isSettingsVisible} onClose={closeSettings} />
-
       <RemindersModal visible={isRemindersVisible} onClose={closeReminders} />
     </SafeAreaView>
   );
@@ -225,21 +236,46 @@ const styles = StyleSheet.create({
   flatList: {
     flex: 1,
   },
+  listContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+  },
+  indicatorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    paddingVertical: 10,
+  },
+  indicatorDot: {
+    width: 5,
+    height: 5,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.borderDark,
+  },
+  indicatorDotActive: {
+    width: 18,
+    backgroundColor: COLORS.primary,
+  },
   fallbackBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
     backgroundColor: COLORS.primaryBg,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.primaryBorder,
-    paddingVertical: LAYOUT.spacing.s,
+    paddingVertical: 6,
     paddingHorizontal: LAYOUT.spacing.m,
-    alignItems: "center",
   },
   fallbackBannerText: {
-    ...TOPOGRAPHY.status,
+    ...TYPOGRAPHY.meta,
+    fontSize: 11,
+    fontWeight: "600",
     color: COLORS.primary,
-    textAlign: "center",
   },
   emptyWrapper: {
     flex: 1,
-    paddingHorizontal: 28,
+    paddingHorizontal: LAYOUT.spacing.xl,
   },
 });
