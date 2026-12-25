@@ -1,110 +1,123 @@
 import { COLORS } from "./colors";
 
-export const TOPOGRAPHY = {
+export const TYPOGRAPHY = {
   // Headings
   h1: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "700",
-    letterSpacing: -0.5,
-    lineHeight: 34,
+    letterSpacing: -0.4,
+    lineHeight: 28,
     color: COLORS.textPrimary,
   },
   h2: {
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: "700",
-    letterSpacing: -0.5,
-    lineHeight: 30,
+    letterSpacing: -0.35,
+    lineHeight: 24,
     color: COLORS.textPrimary,
   },
   h3: {
-    fontSize: 20,
+    fontSize: 15,
     fontWeight: "600",
-    letterSpacing: -0.3,
-    lineHeight: 28,
+    letterSpacing: -0.2,
+    lineHeight: 20,
     color: COLORS.textPrimary,
   },
 
   // Semantic
   headerTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
+    lineHeight: 20,
     color: COLORS.textPrimary,
   },
 
   // Content
   body: {
-    fontSize: 16,
-    fontWeight: "400",
-    lineHeight: 24,
-    color: COLORS.textPrimary,
-  },
-  bodySecondary: {
     fontSize: 14,
     fontWeight: "400",
     lineHeight: 20,
+    color: COLORS.textPrimary,
+  },
+  bodySecondary: {
+    fontSize: 13,
+    fontWeight: "400",
+    lineHeight: 18,
     color: COLORS.textSecondary,
   },
   caption: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
-    lineHeight: 18,
+    lineHeight: 16,
     color: COLORS.textTertiary,
   },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "500",
-    lineHeight: 16,
+    lineHeight: 14,
     color: COLORS.textSecondary,
+    fontVariant: ["tabular-nums"],
   },
   badge: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: "600",
-    lineHeight: 14,
+    lineHeight: 13,
+    letterSpacing: 0.1,
     color: COLORS.textSecondary,
   },
   status: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
-    lineHeight: 16,
+    lineHeight: 14,
     color: COLORS.textPrimary,
   },
 
   // UI Elements
   label: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
+    letterSpacing: 0.1,
     color: COLORS.textSecondary,
     marginBottom: 6,
   },
   input: {
-    fontSize: 16,
-    color: COLORS.textPrimary,
-    fontWeight: "400",
-  },
-  button: {
-    fontSize: 16,
-    fontWeight: "600",
-    letterSpacing: 0.2,
-  },
-
-  // Cards
-  cardTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.3,
-    color: COLORS.textPrimary,
-  },
-  cardSubtitle: {
     fontSize: 14,
     fontWeight: "400",
     lineHeight: 20,
+    color: COLORS.textPrimary,
+  },
+  button: {
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: -0.1,
+  },
+
+  // Cards & Lists
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: -0.15,
+    lineHeight: 19,
+    color: COLORS.textPrimary,
+  },
+  cardSubtitle: {
+    fontSize: 12,
+    fontWeight: "400",
+    lineHeight: 17,
     color: COLORS.textSecondary,
   },
   sectionHeader: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 0.7,
+    textTransform: "uppercase",
+    color: COLORS.textTertiary,
+  },
+  tabular: {
+    fontVariant: ["tabular-nums"],
   },
 };
+
+// Backward-compatible alias for existing imports
+export const TOPOGRAPHY = TYPOGRAPHY;
