@@ -68,16 +68,17 @@ export default function HomeScreen() {
   }, [width, calendarData.length]);
 
   const renderItem = useCallback(
-    ({ item }) => (
+    ({ item, index }) => (
       <CalendarItem
         item={item}
         showBack={showBack}
+        isActive={index === currentMonthIndex}
         setIsScrollEnabled={setIsScrollEnabled}
         maxWidth={maxWidth}
         maxHeight={maxHeight}
       />
     ),
-    [showBack, setIsScrollEnabled, maxWidth, maxHeight],
+    [showBack, currentMonthIndex, setIsScrollEnabled, maxWidth, maxHeight],
   );
 
   const keyExtractor = useCallback((item) => item.id.toString(), []);
@@ -194,7 +195,7 @@ export default function HomeScreen() {
             windowSize={5}
             removeClippedSubviews={true}
             keyExtractor={keyExtractor}
-            extraData={showBack}
+            extraData={`${showBack}-${currentMonthIndex}`}
             onScroll={handleScroll}
             scrollEventThrottle={16}
             getItemLayout={getItemLayout}

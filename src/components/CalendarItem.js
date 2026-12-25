@@ -9,7 +9,7 @@ import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 
 const CalendarItem = memo(
-  ({ item, showBack, setIsScrollEnabled, maxWidth, maxHeight }) => {
+  ({ item, showBack, isActive = true, setIsScrollEnabled, maxWidth, maxHeight }) => {
     const { width } = useScreenDimensions();
     const [loading, setLoading] = useState(true);
     const [pdfFailed, setPdfFailed] = useState(false);
@@ -40,13 +40,17 @@ const CalendarItem = memo(
     };
 
     useEffect(() => {
+      if (usePdf && !isActive) {
+        setLoading(true);
+        return;
+      }
       setLoading(true);
       setPdfFailed(false);
       setImageFailed(false);
       setIsScrollEnabled(true);
       fadeAnim.setValue(0);
       scaleAnim.setValue(0.985);
-    }, [showBack, item, fadeAnim, scaleAnim, setIsScrollEnabled]);
+    }, [showBack, item, isActive, usePdf, fadeAnim, scaleAnim, setIsScrollEnabled]);
 
     const handleImageLoad = (e) => {
       setLoading(false);
@@ -87,6 +91,24 @@ const CalendarItem = memo(
     }, [maxWidth, maxHeight, aspectRatio]);
 
     if (usePdf) {
+      // Mount only one live <Pdf> view at a time — libpdfium is not thread-safe
+      // across concurrent PdfView instances inside a horizontal FlatList.
+      if (!isActive) {
+        return (
+          <View style={containerStyle}>
+            <View
+              style={[
+                styles.cardFrame,
+                styles.loaderOverlayStatic,
+                { width: finalDimensions.width, height: finalDimensions.height },
+              ]}
+            >
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            </View>
+          </View>
+        );
+      }
+
       return (
         <View style={containerStyle}>
           <View
@@ -229,6 +251,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: COLORS.surfaceAlt,
     zIndex: 5,
+  },
+  loaderOverlayStatic: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.surfaceAlt,
   },
   pdf: {
     flex: 1,
