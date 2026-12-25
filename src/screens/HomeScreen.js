@@ -110,7 +110,9 @@ export default function HomeScreen() {
   };
 
   const currentItem = calendarData[currentMonthIndex];
-  const hasBackImage = currentItem?.backImage?.uri;
+  const hasBackImage = Boolean(
+    currentItem?.backPdf?.uri || currentItem?.backImage?.uri,
+  );
 
   const handleDatePress = () => {
     const today = new Date();

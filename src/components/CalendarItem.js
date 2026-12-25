@@ -1,32 +1,29 @@
 import React, { memo, useState, useMemo, useRef, useEffect } from "react";
-import { View, StyleSheet, ActivityIndicator, Animated } from "react-native";
+import { View, Text, StyleSheet, ActivityIndicator, Animated } from "react-native";
 import { Image } from "expo-image";
+import Pdf from "react-native-pdf";
 import { ReactNativeZoomableView } from "@dudigital/react-native-zoomable-view";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { COLORS } from "../constants/colors";
+import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 
 const CalendarItem = memo(
   ({ item, showBack, setIsScrollEnabled, maxWidth, maxHeight }) => {
     const { width } = useScreenDimensions();
     const [loading, setLoading] = useState(true);
+    const [pdfFailed, setPdfFailed] = useState(false);
+    const [imageFailed, setImageFailed] = useState(false);
     const [aspectRatio, setAspectRatio] = useState(null);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.985)).current;
 
-    useEffect(() => {
-      setLoading(true);
-      fadeAnim.setValue(0);
-      scaleAnim.setValue(0.985);
-    }, [showBack, item, fadeAnim, scaleAnim]);
+    const pdfSource = showBack ? item.backPdf : item.frontPdf;
+    const imageSource = showBack ? item.backImage : item.frontImage;
+    const usePdf = Boolean(pdfSource?.uri) && !pdfFailed;
 
-    const handleLoad = (e) => {
-      setLoading(false);
-      const { width: imgW, height: imgH } = e.source || {};
-      if (imgW && imgH) {
-        setAspectRatio(imgW / imgH);
-      }
+    const reveal = () => {
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -42,6 +39,32 @@ const CalendarItem = memo(
       ]).start();
     };
 
+    useEffect(() => {
+      setLoading(true);
+      setPdfFailed(false);
+      setImageFailed(false);
+      setIsScrollEnabled(true);
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.985);
+    }, [showBack, item, fadeAnim, scaleAnim, setIsScrollEnabled]);
+
+    const handleImageLoad = (e) => {
+      setLoading(false);
+      const { width: imgW, height: imgH } = e.source || {};
+      if (imgW && imgH) {
+        setAspectRatio(imgW / imgH);
+      }
+      reveal();
+    };
+
+    const handlePdfLoad = (numberOfPages, filePath, size) => {
+      setLoading(false);
+      if (size?.width && size?.height) {
+        setAspectRatio(size.width / size.height);
+      }
+      reveal();
+    };
+
     const containerStyle = useMemo(
       () => ({
         width,
@@ -52,17 +75,86 @@ const CalendarItem = memo(
       [width],
     );
 
-    const finalImageDimensions = useMemo(() => {
+    const finalDimensions = useMemo(() => {
       if (!aspectRatio) {
         return { width: maxWidth, height: maxHeight };
       }
-
       const heightAtMaxWidth = maxWidth / aspectRatio;
       if (heightAtMaxWidth <= maxHeight) {
         return { width: maxWidth, height: heightAtMaxWidth };
       }
       return { width: maxHeight * aspectRatio, height: maxHeight };
     }, [maxWidth, maxHeight, aspectRatio]);
+
+    if (usePdf) {
+      return (
+        <View style={containerStyle}>
+          <View
+            style={[
+              styles.cardFrame,
+              { width: finalDimensions.width, height: finalDimensions.height },
+            ]}
+          >
+            {loading && (
+              <View style={styles.loaderOverlay}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            )}
+            <Animated.View
+              style={{
+                width: finalDimensions.width,
+                height: finalDimensions.height,
+                opacity: fadeAnim,
+                transform: [{ scale: scaleAnim }],
+              }}
+            >
+              <Pdf
+                source={{ uri: pdfSource.uri, cache: true }}
+                singlePage={true}
+                trustAllCerts={false}
+                minScale={1}
+                maxScale={4}
+                fitPolicy={2}
+                enablePaging={false}
+                style={styles.pdf}
+                onLoadComplete={handlePdfLoad}
+                onScaleChanged={(scale) => {
+                  setIsScrollEnabled(scale <= 1.05);
+                }}
+                onError={(error) => {
+                  console.warn("PDF load failed:", error);
+                  setLoading(false);
+                  setPdfFailed(true);
+                  if (!imageSource?.uri) {
+                    fadeAnim.setValue(1);
+                    scaleAnim.setValue(1);
+                  }
+                }}
+              />
+            </Animated.View>
+          </View>
+        </View>
+      );
+    }
+
+    if (!imageSource?.uri || imageFailed) {
+      return (
+        <View style={containerStyle}>
+          <View
+            style={[
+              styles.cardFrame,
+              styles.errorState,
+              { width: finalDimensions.width, height: finalDimensions.height },
+            ]}
+          >
+            <Text style={styles.errorTitle}>Page unavailable</Text>
+            <Text style={styles.errorSub}>
+              Check your internet connection and try again.
+            </Text>
+          </View>
+        </View>
+      );
+    }
 
     return (
       <View style={containerStyle}>
@@ -81,10 +173,7 @@ const CalendarItem = memo(
           <View
             style={[
               styles.cardFrame,
-              {
-                width: finalImageDimensions.width,
-                height: finalImageDimensions.height,
-              },
+              { width: finalDimensions.width, height: finalDimensions.height },
             ]}
           >
             {loading && (
@@ -94,23 +183,22 @@ const CalendarItem = memo(
             )}
             <Animated.View
               style={{
-                width: finalImageDimensions.width,
-                height: finalImageDimensions.height,
+                width: finalDimensions.width,
+                height: finalDimensions.height,
                 opacity: fadeAnim,
                 transform: [{ scale: scaleAnim }],
               }}
             >
               <Image
-                source={showBack ? item.backImage : item.frontImage}
+                source={imageSource}
                 style={styles.image}
                 contentFit="contain"
                 quality={100}
                 cachePolicy="disk"
-                onLoad={handleLoad}
+                onLoad={handleImageLoad}
                 onError={() => {
                   setLoading(false);
-                  fadeAnim.setValue(1);
-                  scaleAnim.setValue(1);
+                  setImageFailed(true);
                 }}
               />
             </Animated.View>
@@ -142,9 +230,28 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceAlt,
     zIndex: 5,
   },
+  pdf: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    backgroundColor: COLORS.surface,
+  },
   image: {
     width: "100%",
     height: "100%",
+  },
+  errorState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: LAYOUT.spacing.xl,
+  },
+  errorTitle: {
+    ...TYPOGRAPHY.h3,
+    marginBottom: 4,
+  },
+  errorSub: {
+    ...TYPOGRAPHY.bodySecondary,
+    textAlign: "center",
   },
 });
 
