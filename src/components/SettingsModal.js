@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, StyleSheet } from "react-native";
+import { Animated, StyleSheet } from "react-native";
 import AboutView from "./AboutView";
 import PrivacyView from "./PrivacyView";
 import MenuView from "./MenuView";
 import SoundSelectionView from "./SoundSelectionView";
+import { LAYOUT } from "../constants/layout";
 
 import ModalContainer from "./ui/ModalContainer";
 import ModalHeader from "./ui/ModalHeader";
@@ -11,6 +12,8 @@ import ModalHeader from "./ui/ModalHeader";
 export default function SettingsModal({ visible, onClose }) {
   const [currentView, setCurrentView] = useState("menu");
   const resetTimerRef = useRef(null);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     return () => {
@@ -20,9 +23,24 @@ export default function SettingsModal({ visible, onClose }) {
     };
   }, []);
 
-  const resetState = () => {
-    setCurrentView("menu");
-  };
+  useEffect(() => {
+    fadeAnim.setValue(0);
+    slideAnim.setValue(8);
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: LAYOUT.motion.fast,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: LAYOUT.motion.normal,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [currentView, fadeAnim, slideAnim]);
+
+  const resetState = () => setCurrentView("menu");
 
   const scheduleReset = () => {
     if (resetTimerRef.current) {
@@ -50,10 +68,10 @@ export default function SettingsModal({ visible, onClose }) {
     currentView === "menu"
       ? "Settings"
       : currentView === "about"
-        ? "About Us"
+        ? "About"
         : currentView === "privacy"
           ? "Privacy Policy"
-          : "Reminder Sound";
+          : "Default Sound";
 
   const renderContent = () => {
     switch (currentView) {
@@ -85,7 +103,14 @@ export default function SettingsModal({ visible, onClose }) {
         leftIcon="arrow-back"
         onLeftPress={handleLeftPress}
       />
-      <View style={styles.contentContainer}>{renderContent()}</View>
+      <Animated.View
+        style={[
+          styles.contentContainer,
+          { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+        ]}
+      >
+        {renderContent()}
+      </Animated.View>
     </ModalContainer>
   );
 }

@@ -1,126 +1,139 @@
 import React from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  StyleSheet,
-  Linking,
-} from "react-native";
-import { TOPOGRAPHY } from "../constants/typography";
+import { View, Text, ScrollView, StyleSheet, Linking } from "react-native";
+import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
+import { LAYOUT } from "../constants/layout";
+import PressableScale from "./ui/PressableScale";
 
 export default function PrivacyView() {
   return (
-    <View style={styles.subViewContainer}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={true}
-        persistentScrollbar={true}
-      >
-        <Text style={styles.paragraph}>
-          Your privacy is important to us. This privacy policy explains how our
-          app "Ummat Calendar" handles your data.
-        </Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <Text style={styles.intro}>
+        Your privacy is important to us. This policy explains how Ummat Calendar
+        handles your data.
+      </Text>
 
-        <Text style={styles.sectionTitle}>Data Collection & Usage</Text>
+      <Section title="DATA COLLECTION & STORAGE">
         <Text style={styles.paragraph}>
-          The "Ummat Calendar" application is designed with your privacy as a
-          priority. We do not collect, transmit, or store any personal data on
-          external servers.
+          We do not collect, transmit, or store any personal data on external
+          servers. All reminders, preferences, and settings are stored locally
+          on your device and removed if you uninstall the app.
         </Text>
-        <Text style={styles.paragraph}>
-          All data, including your reminders, preferences, and settings, is
-          stored locally on your device using your device's internal storage.
-          This data remains completely under your control and is deleted if you
-          uninstall the application.
-        </Text>
+      </Section>
 
-        <Text style={styles.sectionTitle}>Location Information</Text>
+      <Section title="LOCATION">
         <Text style={styles.paragraph}>
-          We do NOT access your device's precise GPS location. To ensure the
-          Hijri date matches the printed Ummat Calendar (which follows Indian
-          moon sighting), the app uses a standard default location (India) for
-          all date calculations.
+          We do not access your device GPS. To match the printed Ummat Calendar
+          (Indian moon sighting), the app uses a standard default location in
+          India sent to the{" "}
+          <Text style={styles.boldText}>Aladhan API</Text>.
         </Text>
-        <Text style={styles.paragraph}>
-          This default location is sent to the{" "}
-          <Text style={styles.boldText}>Aladhan API</Text> to fetch the
-          calendar data. No personal location data is collected or transmitted.
-        </Text>
+      </Section>
 
-        <Text style={styles.sectionTitle}>Third-Party Services</Text>
+      <Section title="THIRD-PARTY SERVICES">
         <Text style={styles.paragraph}>
-          <Text style={styles.boldText}>Aladhan API</Text>: We use this service
-          to fetch accurate Islamic calendar data. Their use of data is governed
-          by their own privacy policy.
+          <Text style={styles.boldText}>Aladhan API</Text> provides Hijri date
+          conversion data. Use of that API is governed by its own privacy
+          policy.
         </Text>
+      </Section>
 
-        <Text style={styles.sectionTitle}>App Permissions</Text>
-        <Text style={styles.paragraph}>
-          To provide full functionality, the app may request the following
-          permissions:
-        </Text>
+      <Section title="PERMISSIONS">
         <Text style={styles.subTitle}>Notifications</Text>
-        <Text style={styles.paragraph}>
-          We request permission to send local notifications. This is strictly
-          used to deliver the reminders you have scheduled within the app (e.g.,
-          calendar events, custom reminders) and daily date updates. These
-          notifications are generated locally on your device.
+        <Text style={[styles.paragraph, { marginBottom: 8 }]}>
+          Used strictly for local reminders you create and daily Hijri/Gregorian
+          date updates generated on your device.
         </Text>
-
         <Text style={styles.subTitle}>Alarms & Reminders</Text>
         <Text style={styles.paragraph}>
-          On Android 12 and above, we may request permission to schedule exact
-          alarms to ensure your reminders are delivered precisely at the time
-          you set.
+          On Android 12 and above, exact alarm permission ensures reminders ring
+          precisely at the time you set.
         </Text>
+      </Section>
 
-        <Text style={styles.sectionTitle}>Contact</Text>
-        <Text style={styles.paragraph}>
-          If you have any questions regarding this policy, please contact us
-          ensuring to mention "Ummat Calendar Privacy" in the subject line.
+      <Section title="CONTACT">
+        <Text style={[styles.paragraph, { marginBottom: 8 }]}>
+          Questions about this policy? Mention "Ummat Calendar Privacy" in the
+          subject line.
         </Text>
-        <TouchableOpacity
+        <PressableScale
+          style={styles.emailPill}
           onPress={() => Linking.openURL("mailto:baitululoompune@gmail.com")}
+          accessibilityRole="link"
+          accessibilityLabel="Email baitululoompune@gmail.com"
         >
-          <Text style={[styles.paragraph, { color: COLORS.primary }]}>
-            baitululoompune@gmail.com
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+          <Text style={styles.emailText}>baitululoompune@gmail.com</Text>
+        </PressableScale>
+      </Section>
+    </ScrollView>
   );
 }
 
+const Section = ({ title, children }) => (
+  <View style={styles.sectionBlock}>
+    <Text style={styles.sectionLabel}>{title}</Text>
+    <View style={styles.card}>{children}</View>
+  </View>
+);
+
 const styles = StyleSheet.create({
-  subViewContainer: {
+  container: {
     flex: 1,
-    backgroundColor: COLORS.background, // Ensure background is set
-  },
-  boldText: {
-    fontWeight: "700",
-    color: COLORS.textPrimary,
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
-    padding: 20,
+    padding: LAYOUT.spacing.m,
+    paddingBottom: LAYOUT.spacing.xxl,
   },
-  sectionTitle: {
-    ...TOPOGRAPHY.h3,
-    marginTop: 20,
-    marginBottom: 8,
-    color: COLORS.textPrimary,
+  intro: {
+    ...TYPOGRAPHY.bodySecondary,
+    marginBottom: LAYOUT.spacing.m,
+    marginLeft: 2,
   },
-  paragraph: {
-    ...TOPOGRAPHY.body,
-    marginBottom: 12,
-    color: COLORS.textSecondary,
+  sectionBlock: {
+    marginBottom: LAYOUT.spacing.m,
+  },
+  sectionLabel: {
+    ...TYPOGRAPHY.sectionHeader,
+    marginBottom: 6,
+    marginLeft: 2,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: LAYOUT.spacing.sm,
   },
   subTitle: {
-    ...TOPOGRAPHY.h3, // Reuse h3 or use label
-    fontSize: 16,
-    marginBottom: 4,
-    marginTop: 8,
+    ...TYPOGRAPHY.cardTitle,
+    fontSize: 13,
+    marginBottom: 2,
+  },
+  paragraph: {
+    ...TYPOGRAPHY.body,
+    color: COLORS.textSecondary,
+  },
+  boldText: {
+    fontWeight: "600",
     color: COLORS.textPrimary,
+  },
+  emailPill: {
+    alignSelf: "flex-start",
+    backgroundColor: COLORS.primaryBg,
+    borderRadius: LAYOUT.radius.sm,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  emailText: {
+    ...TYPOGRAPHY.caption,
+    fontWeight: "600",
+    color: COLORS.primary,
   },
 });

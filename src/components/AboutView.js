@@ -1,78 +1,95 @@
 import React from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
+import { LAYOUT } from "../constants/layout";
+
+const SECTIONS = [
+  {
+    title: "DESCRIPTION",
+    body: "Dear Users,\nAssalamualikum Warahmatullahi wa barakatuh.\nIn view of the importance of religious education and the need of Ummat-e-Muslima this madrasa was started in 2003, and Modern Education was later added alongside it.",
+  },
+  {
+    title: "VISION",
+    body: "The primary objective of this Madrasa is to nurture scholars rooted in religious knowledge who are skilled and economically self-sufficient, serving the community voluntarily.",
+  },
+  {
+    title: "EDUCATIONAL FACULTIES",
+    body: "Complete religious education including Diniyat, Hifz, Tajweed, and Aalimiyat, along with Daur-e-Hadees, Mufti, and Qazi programs.",
+  },
+  {
+    title: "ESTABLISHED AT",
+    body: "Sr. No. 42, Kondhwa Khurd, Pune-48, Maharashtra, India.",
+  },
+];
 
 export default function AboutView() {
   return (
-    <View style={styles.subViewContainer}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={true}
-        persistentScrollbar={true}
-      >
-        <Text style={styles.sectionTitle}>BAITUL ULOOM KONDHWA PUNE</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.headerCard}>
+        <Text style={styles.headerTitle}>Baitul Uloom Kondhwa, Pune</Text>
+        <Text style={styles.headerMeta}>Est. 2003 · Pune-48</Text>
+      </View>
 
-        <Text style={styles.subTitle}>Description</Text>
-        <Text style={styles.paragraph}>
-          Dear Users,{"\n"}
-          Assalamualikum Warahmatullahi wa barakatuh{"\n"}
-          In view of the importance of religious education and the need of
-          Ummat-e-Muslima this madrasa has been started in 2003 and thereafter
-          Modern Education was also added in it.
-        </Text>
-
-        <Text style={styles.subTitle}>Objects/Visions</Text>
-        <Text style={styles.paragraph}>
-          The primary objective of this Madrasa is to make such scholars who are
-          full of religious knowledge who are aware of various skills, who are
-          economically self-sufficient so that they can serve for the religion
-          being volunteer.
-        </Text>
-
-        <Text style={styles.subTitle}>Educational Faculties</Text>
-        <Text style={styles.paragraph}>
-          A complete religious education means Diniyat, Hifz, Tajweed and
-          Aalimiyat (scholars) and along with Daur-e-Hadees Mufti and Qazi are
-          also made here.
-        </Text>
-
-        <Text style={styles.subTitle}>Place of Establishment</Text>
-        <Text style={styles.paragraph}>
-          The Madrasa is Located in Sr.No.42, Kondhwa Khurd, Pune-48,
-          Maharashtra, INDIA.
-        </Text>
-      </ScrollView>
-    </View>
+      {SECTIONS.map((section) => (
+        <View key={section.title} style={styles.sectionBlock}>
+          <Text style={styles.sectionLabel}>{section.title}</Text>
+          <View style={styles.card}>
+            <Text style={styles.paragraph}>{section.body}</Text>
+          </View>
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  subViewContainer: {
+  container: {
     flex: 1,
-    backgroundColor: COLORS.background, // Ensure background is set
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
-    padding: 20,
+    padding: LAYOUT.spacing.m,
+    paddingBottom: LAYOUT.spacing.xxl,
   },
-  sectionTitle: {
-    ...TOPOGRAPHY.h2,
-    // fontSize: 20, // remove override to use typography
-    marginTop: 20,
-    marginBottom: 8,
-    textAlign: "center",
-    color: COLORS.textPrimary,
+  headerCard: {
+    backgroundColor: COLORS.primaryBg,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    padding: LAYOUT.spacing.m,
+    marginBottom: LAYOUT.spacing.l,
   },
-  subTitle: {
-    ...TOPOGRAPHY.h3,
-    marginTop: 16,
+  headerTitle: {
+    ...TYPOGRAPHY.h2,
+    color: COLORS.primaryDark,
+  },
+  headerMeta: {
+    ...TYPOGRAPHY.meta,
+    color: COLORS.primary,
+    marginTop: 2,
+  },
+  sectionBlock: {
+    marginBottom: LAYOUT.spacing.m,
+  },
+  sectionLabel: {
+    ...TYPOGRAPHY.sectionHeader,
     marginBottom: 6,
-    color: COLORS.textPrimary,
+    marginLeft: 2,
+  },
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: LAYOUT.spacing.sm,
   },
   paragraph: {
-    ...TOPOGRAPHY.body,
-    marginBottom: 12,
+    ...TYPOGRAPHY.body,
     color: COLORS.textSecondary,
   },
 });

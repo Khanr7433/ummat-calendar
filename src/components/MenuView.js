@@ -1,23 +1,31 @@
-import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Image,
-  Linking,
-  ScrollView,
-} from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, Image, Linking, ScrollView } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
+import { LAYOUT } from "../constants/layout";
+import { REMINDER_CONFIG } from "../constants/reminderConfig";
+import PressableScale from "./ui/PressableScale";
 
 export default function MenuView({
   onAboutPress,
   onPrivacyPress,
   onSoundPress,
 }) {
+  const [defaultSoundLabel, setDefaultSoundLabel] = useState("Classic Alarm");
+
+  useEffect(() => {
+    AsyncStorage.getItem(REMINDER_CONFIG.SOUND_PREF_KEY)
+      .then((id) => {
+        if (!id) return;
+        const found = REMINDER_CONFIG.SOUNDS.find((s) => s.id === id);
+        if (found) setDefaultSoundLabel(found.label);
+      })
+      .catch(() => {});
+  }, []);
+
   const socialLinks = [
     {
       icon: "logo-youtube",
@@ -58,215 +66,233 @@ export default function MenuView({
   ];
 
   const handleLink = (url) => Linking.openURL(url);
+  const version =
+    Constants.expoConfig?.version ?? Constants.manifest?.version ?? "1.0.0";
 
   return (
     <ScrollView
       style={styles.container}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={styles.scrollContent}
     >
-      <View style={styles.header}>
-        <View style={styles.logoContainer}>
+      <View style={styles.brandRow}>
+        <View style={styles.logoBox}>
           <Image
             source={require("../../assets/icon.png")}
             style={styles.logo}
             resizeMode="contain"
           />
         </View>
-        <Text style={styles.appName}>Ummat Calendar</Text>
-        <Text style={styles.version}>
-          Version{" "}
-          {Constants.expoConfig?.version ??
-            Constants.manifest?.version ??
-            "1.0.0"}
-        </Text>
+        <View style={styles.brandMeta}>
+          <Text style={styles.appName}>Ummat Calendar</Text>
+          <Text style={styles.brandSub}>
+            Madrasa Baitul Uloom · v{version}
+          </Text>
+        </View>
       </View>
 
-      <Text style={styles.sectionTitle}>GENERAL</Text>
-      <View style={styles.menuGroup}>
+      <Text style={styles.sectionTitle}>PREFERENCES</Text>
+      <View style={styles.group}>
         <MenuItem
           icon="musical-notes-outline"
-          label="Default Reminder Sound"
+          label="Default Sound"
+          value={defaultSoundLabel}
           onPress={onSoundPress}
+          isLast
         />
-        <View style={styles.separator} />
+      </View>
+
+      <Text style={styles.sectionTitle}>INFORMATION</Text>
+      <View style={styles.group}>
         <MenuItem
           icon="information-circle-outline"
           label="About Us"
           onPress={onAboutPress}
         />
-        <View style={styles.separator} />
         <MenuItem
           icon="shield-checkmark-outline"
           label="Privacy Policy"
           onPress={onPrivacyPress}
         />
-        <View style={styles.separator} />
         <MenuItem
           icon="mail-outline"
           label="Contact Us"
           onPress={() => handleLink("mailto:baitululoompune@gmail.com")}
           iconColor={COLORS.primary}
+          isLast
         />
       </View>
 
-      <Text style={styles.sectionTitle}>SUPPORT US</Text>
-      <View style={styles.socialGrid}>
-        {socialLinks.map((social, index) => (
-          <TouchableOpacity
-            key={index}
+      <Text style={styles.sectionTitle}>COMMUNITY</Text>
+      <View style={styles.socialRow}>
+        {socialLinks.map((social) => (
+          <PressableScale
+            key={social.label}
             style={styles.socialCard}
             onPress={() => handleLink(social.url)}
-            activeOpacity={0.7}
             accessibilityRole="link"
             accessibilityLabel={`Open ${social.label}`}
           >
-            <Ionicons name={social.icon} size={28} color={social.color} />
-          </TouchableOpacity>
+            <Ionicons name={social.icon} size={20} color={social.color} />
+          </PressableScale>
         ))}
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          © {new Date().getFullYear()} Ummat Calendar
-        </Text>
-      </View>
+      <Text style={styles.footerText}>
+        © {new Date().getFullYear()} Ummat Calendar
+      </Text>
     </ScrollView>
   );
 }
 
-const MenuItem = ({ icon, label, onPress, iconColor }) => (
-  <TouchableOpacity
-    style={styles.menuItem}
+const MenuItem = ({ icon, label, value, onPress, iconColor, isLast }) => (
+  <PressableScale
+    style={[styles.menuItem, !isLast && styles.menuItemBorder]}
     onPress={onPress}
-    activeOpacity={0.7}
+    scaleTo={0.99}
     accessibilityRole="button"
     accessibilityLabel={label}
   >
-    <View style={styles.menuItemContent}>
-      <View style={[styles.iconBox, { backgroundColor: COLORS.background }]}>
+    <View style={styles.menuItemLeft}>
+      <View style={styles.iconBox}>
         <Ionicons
           name={icon}
-          size={20}
+          size={17}
           color={iconColor || COLORS.textPrimary}
         />
       </View>
       <Text style={styles.menuLabel}>{label}</Text>
     </View>
-    <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} />
-  </TouchableOpacity>
+    <View style={styles.menuItemRight}>
+      {value ? (
+        <Text style={styles.menuValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      <Ionicons name="chevron-forward" size={15} color={COLORS.textTertiary} />
+    </View>
+  </PressableScale>
 );
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background, // Light Grey bg
-    paddingHorizontal: 20,
+    backgroundColor: COLORS.background,
   },
-  header: {
+  scrollContent: {
+    paddingHorizontal: LAYOUT.spacing.m,
+    paddingTop: LAYOUT.spacing.m,
+    paddingBottom: LAYOUT.spacing.xxl,
+  },
+  brandRow: {
+    flexDirection: "row",
     alignItems: "center",
-    marginVertical: 32,
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: LAYOUT.spacing.sm,
+    gap: 12,
+    marginBottom: LAYOUT.spacing.l,
   },
-  logoContainer: {
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
-    backgroundColor: COLORS.white,
-    borderRadius: 24,
-    padding: 10,
-    marginBottom: 16,
+  logoBox: {
+    width: 44,
+    height: 44,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
   logo: {
-    width: 80,
-    height: 80,
+    width: 32,
+    height: 32,
+  },
+  brandMeta: {
+    flex: 1,
   },
   appName: {
-    ...TOPOGRAPHY.h2,
-    marginBottom: 4,
+    ...TYPOGRAPHY.h3,
+    color: COLORS.textPrimary,
   },
-  version: {
-    ...TOPOGRAPHY.bodySecondary,
+  brandSub: {
+    ...TYPOGRAPHY.meta,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
-
   sectionTitle: {
-    ...TOPOGRAPHY.sectionHeader,
-    marginBottom: 12,
+    ...TYPOGRAPHY.sectionHeader,
+    marginBottom: 6,
     marginLeft: 4,
   },
-  menuGroup: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
+  group: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     overflow: "hidden",
-    marginBottom: 32,
-
-    // IOS Shadow
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: LAYOUT.spacing.l,
   },
   menuItem: {
+    height: 46,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: COLORS.white,
+    paddingHorizontal: LAYOUT.spacing.sm,
   },
-  menuItemContent: {
+  menuItemBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.inputBg,
+  },
+  menuItemLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
+  },
+  menuItemRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    maxWidth: 150,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  menuLabel: {
-    ...TOPOGRAPHY.body,
-    fontWeight: "500",
-  },
-  separator: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginLeft: 64, // Indented separator
-  },
-
-  socialGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    justifyContent: "center",
-    marginBottom: 32,
-  },
-  socialCard: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: COLORS.white,
-    justifyContent: "center",
-    alignItems: "center",
+    width: 28,
+    height: 28,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
     borderWidth: 1,
     borderColor: COLORS.border,
-
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-
-  footer: {
     alignItems: "center",
-    marginTop: "auto",
+    justifyContent: "center",
+  },
+  menuLabel: {
+    ...TYPOGRAPHY.body,
+    fontWeight: "500",
+  },
+  menuValue: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textTertiary,
+  },
+  socialRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: LAYOUT.spacing.xl,
+  },
+  socialCard: {
+    flex: 1,
+    height: 44,
+    borderRadius: LAYOUT.radius.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
   footerText: {
-    ...TOPOGRAPHY.caption,
+    ...TYPOGRAPHY.meta,
+    textAlign: "center",
+    color: COLORS.textTertiary,
   },
 });

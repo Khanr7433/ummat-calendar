@@ -1,32 +1,22 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-} from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { REMINDER_CONFIG } from "../constants/reminderConfig";
 import { COLORS } from "../constants/colors";
-import { TOPOGRAPHY } from "../constants/typography";
+import { TYPOGRAPHY } from "../constants/typography";
+import { LAYOUT } from "../constants/layout";
+import AppButton from "./ui/AppButton";
+import PressableScale from "./ui/PressableScale";
 
 export default function SoundSelectionView({ onBack }) {
-  const [selectedSound, setSelectedSound] = useState(null);
+  const [selectedSound, setSelectedSound] = useState("default");
 
   useEffect(() => {
-    loadSoundPref();
+    AsyncStorage.getItem(REMINDER_CONFIG.SOUND_PREF_KEY)
+      .then((sound) => setSelectedSound(sound || "default"))
+      .catch(() => setSelectedSound("default"));
   }, []);
-
-  const loadSoundPref = async () => {
-    try {
-      const sound = await AsyncStorage.getItem(REMINDER_CONFIG.SOUND_PREF_KEY);
-      setSelectedSound(sound || "default");
-    } catch (e) {
-      setSelectedSound("default");
-    }
-  };
 
   const handleSelect = async (soundId) => {
     try {
@@ -39,56 +29,70 @@ export default function SoundSelectionView({ onBack }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.headerTitle}>Reminder Sound</Text>
-      <Text style={styles.subtitle}>
-        Select the sound for all future reminders
-      </Text>
-
       <ScrollView
         style={styles.list}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        {REMINDER_CONFIG.SOUNDS.map((sound) => {
-          const isSelected = selectedSound === sound.id;
-          return (
-            <TouchableOpacity
-              key={sound.id}
-              style={[styles.option, isSelected && styles.selectedOption]}
-              onPress={() => handleSelect(sound.id)}
-              activeOpacity={0.7}
-            >
-              <View style={styles.optionContent}>
-                <View
-                  style={[styles.iconBox, isSelected && styles.selectedIconBox]}
-                >
-                  <Ionicons
-                    name={isSelected ? "musical-note" : "musical-note-outline"}
-                    size={22}
-                    color={isSelected ? COLORS.white : COLORS.textSecondary}
-                  />
-                </View>
-                <Text
-                  style={[styles.label, isSelected && styles.selectedLabel]}
-                >
-                  {sound.label}
-                </Text>
-              </View>
+        <Text style={styles.subtitle}>
+          Pre-selected automatically whenever you create a new reminder.
+        </Text>
 
-              {isSelected && (
-                <Ionicons
-                  name="checkmark-circle"
-                  size={24}
-                  color={COLORS.primary}
-                />
-              )}
-            </TouchableOpacity>
-          );
-        })}
+        <View style={styles.group}>
+          {REMINDER_CONFIG.SOUNDS.map((sound, index) => {
+            const isSelected = selectedSound === sound.id;
+            const isLast = index === REMINDER_CONFIG.SOUNDS.length - 1;
+            return (
+              <PressableScale
+                key={sound.id}
+                style={[
+                  styles.option,
+                  isSelected && styles.selectedOption,
+                  !isLast && styles.optionBorder,
+                ]}
+                onPress={() => handleSelect(sound.id)}
+                scaleTo={0.99}
+                accessibilityRole="button"
+                accessibilityLabel={sound.label}
+                accessibilityState={{ selected: isSelected }}
+              >
+                <View style={styles.optionLeft}>
+                  <View
+                    style={[
+                      styles.iconBox,
+                      isSelected && styles.selectedIconBox,
+                    ]}
+                  >
+                    <Ionicons
+                      name={isSelected ? "musical-note" : "musical-note-outline"}
+                      size={16}
+                      color={isSelected ? COLORS.white : COLORS.textSecondary}
+                    />
+                  </View>
+                  <Text
+                    style={[styles.label, isSelected && styles.selectedLabel]}
+                  >
+                    {sound.label}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.radioOuter,
+                    isSelected && styles.radioOuterSelected,
+                  ]}
+                >
+                  {isSelected && <View style={styles.radioInner} />}
+                </View>
+              </PressableScale>
+            );
+          })}
+        </View>
       </ScrollView>
 
-      <TouchableOpacity style={styles.backButton} onPress={onBack}>
-        <Text style={styles.backButtonText}>Done</Text>
-      </TouchableOpacity>
+      <View style={styles.footer}>
+        <AppButton title="Done" onPress={onBack} variant="primary" />
+      </View>
     </View>
   );
 }
@@ -96,79 +100,93 @@ export default function SoundSelectionView({ onBack }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
     backgroundColor: COLORS.background,
-  },
-  headerTitle: {
-    ...TOPOGRAPHY.h2,
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  subtitle: {
-    ...TOPOGRAPHY.body,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginBottom: 24,
   },
   list: {
     flex: 1,
   },
+  scrollContent: {
+    paddingHorizontal: LAYOUT.spacing.m,
+    paddingTop: LAYOUT.spacing.m,
+    paddingBottom: LAYOUT.spacing.l,
+  },
+  subtitle: {
+    ...TYPOGRAPHY.bodySecondary,
+    marginBottom: LAYOUT.spacing.sm,
+    marginLeft: 2,
+  },
+  group: {
+    backgroundColor: COLORS.surface,
+    borderRadius: LAYOUT.radius.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: "hidden",
+  },
   option: {
+    height: 48,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: 16,
-    marginBottom: 12,
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-
-    // Shadow
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    paddingHorizontal: LAYOUT.spacing.sm,
+  },
+  optionBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.inputBg,
   },
   selectedOption: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.primaryBg,
   },
-  optionContent: {
+  optionLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
   },
   iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.background,
-    justifyContent: "center",
+    width: 28,
+    height: 28,
+    borderRadius: LAYOUT.radius.sm,
+    backgroundColor: COLORS.surfaceAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: "center",
+    justifyContent: "center",
   },
   selectedIconBox: {
     backgroundColor: COLORS.primary,
+    borderColor: COLORS.primaryDark,
   },
   label: {
-    ...TOPOGRAPHY.body,
+    ...TYPOGRAPHY.body,
     fontWeight: "500",
-    color: COLORS.textPrimary,
   },
   selectedLabel: {
     color: COLORS.primary,
     fontWeight: "600",
   },
-  backButton: {
-    marginTop: 16,
-    backgroundColor: COLORS.primary,
-    paddingVertical: 16,
-    borderRadius: 16,
+  radioOuter: {
+    width: 18,
+    height: 18,
+    borderRadius: LAYOUT.radius.pill,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderDark,
     alignItems: "center",
+    justifyContent: "center",
   },
-  backButtonText: {
-    ...TOPOGRAPHY.button,
-    color: COLORS.white,
+  radioOuterSelected: {
+    borderColor: COLORS.primary,
+  },
+  radioInner: {
+    width: 9,
+    height: 9,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.primary,
+  },
+  footer: {
+    flexDirection: "row",
+    paddingHorizontal: LAYOUT.spacing.m,
+    paddingVertical: LAYOUT.spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.background,
   },
 });
