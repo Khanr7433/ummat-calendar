@@ -3,7 +3,7 @@
     "name": "Ummat Calendar",
     "slug": "ummat-calendar",
     "scheme": "ummat-calendar",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,7 +13,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.khanr7433.ummatcalendar",
-      "versionCode": 14,
+      "versionCode": 15,
       "permissions": [
         "SCHEDULE_EXACT_ALARM",
         "USE_EXACT_ALARM",
