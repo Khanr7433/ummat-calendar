@@ -3,7 +3,6 @@ import { Animated, StyleSheet } from "react-native";
 import AboutView from "./AboutView";
 import PrivacyView from "./PrivacyView";
 import MenuView from "./MenuView";
-import SoundSelectionView from "./SoundSelectionView";
 import { LAYOUT } from "../constants/layout";
 
 import ModalContainer from "./ui/ModalContainer";
@@ -69,9 +68,7 @@ export default function SettingsModal({ visible, onClose }) {
       ? "Settings"
       : currentView === "about"
         ? "About"
-        : currentView === "privacy"
-          ? "Privacy Policy"
-          : "Default Sound";
+        : "Privacy Policy";
 
   const renderContent = () => {
     switch (currentView) {
@@ -79,14 +76,11 @@ export default function SettingsModal({ visible, onClose }) {
         return <AboutView />;
       case "privacy":
         return <PrivacyView />;
-      case "sound":
-        return <SoundSelectionView onBack={() => setCurrentView("menu")} />;
       default:
         return (
           <MenuView
             onAboutPress={() => setCurrentView("about")}
             onPrivacyPress={() => setCurrentView("privacy")}
-            onSoundPress={() => setCurrentView("sound")}
           />
         );
     }

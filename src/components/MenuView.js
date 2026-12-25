@@ -1,30 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { View, Text, StyleSheet, Image, Linking, ScrollView } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
-import { REMINDER_CONFIG } from "../constants/reminderConfig";
 import PressableScale from "./ui/PressableScale";
 
-export default function MenuView({
-  onAboutPress,
-  onPrivacyPress,
-  onSoundPress,
-}) {
-  const [defaultSoundLabel, setDefaultSoundLabel] = useState("Classic Alarm");
-
-  useEffect(() => {
-    AsyncStorage.getItem(REMINDER_CONFIG.SOUND_PREF_KEY)
-      .then((id) => {
-        if (!id) return;
-        const found = REMINDER_CONFIG.SOUNDS.find((s) => s.id === id);
-        if (found) setDefaultSoundLabel(found.label);
-      })
-      .catch(() => {});
-  }, []);
+export default function MenuView({ onAboutPress, onPrivacyPress }) {
 
   const socialLinks = [
     {
@@ -89,17 +72,6 @@ export default function MenuView({
             Madrasa Baitul Uloom · v{version}
           </Text>
         </View>
-      </View>
-
-      <Text style={styles.sectionTitle}>PREFERENCES</Text>
-      <View style={styles.group}>
-        <MenuItem
-          icon="musical-notes-outline"
-          label="Default Sound"
-          value={defaultSoundLabel}
-          onPress={onSoundPress}
-          isLast
-        />
       </View>
 
       <Text style={styles.sectionTitle}>INFORMATION</Text>
