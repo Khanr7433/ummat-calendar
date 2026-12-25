@@ -31,7 +31,7 @@ jobs:
 
       - name: Validate calendar-manifest.json
         run: |
-          node -e "const m = JSON.parse(require('fs').readFileSync('calendar-manifest.json','utf8')); if (m.schemaVersion !== 1 || !m.years || typeof m.years !== 'object' || Object.keys(m.years).length === 0) process.exit(1); for (const [y, months] of Object.entries(m.years)) { if (!/^\d{4}$/.test(y) || !Array.isArray(months) || months.length !== 12) process.exit(1); for (const e of months) { if (!e.frontImage?.uri?.startsWith('https://')) process.exit(1); if (e.backImage?.uri != null && !e.backImage.uri.startsWith('https://')) process.exit(1); } } console.log('calendar-manifest.json OK:', Object.keys(m.years).join(', '));"
+          node -e "const m = JSON.parse(require('fs').readFileSync('calendar-manifest.json','utf8')); const okUrl = (u) => typeof u === 'string' && u.startsWith('https://'); if (m.schemaVersion !== 1 || !m.years || typeof m.years !== 'object' || Object.keys(m.years).length === 0) process.exit(1); for (const [y, months] of Object.entries(m.years)) { if (!/^\d{4}$/.test(y) || !Array.isArray(months) || months.length !== 12) process.exit(1); for (const e of months) { const hasFront = okUrl(e.frontImage?.uri) || okUrl(e.frontPdf?.uri); if (!hasFront) process.exit(1); for (const k of ['frontImage','backImage','frontPdf','backPdf']) { if (e[k]?.uri != null && !okUrl(e[k].uri)) process.exit(1); } } } console.log('calendar-manifest.json OK:', Object.keys(m.years).join(', '));"
 
       - name: Run Expo Doctor
         run: npx expo-doctor

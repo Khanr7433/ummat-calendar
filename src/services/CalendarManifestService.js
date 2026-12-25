@@ -7,19 +7,25 @@ const BUNDLED_YEAR = "2026";
 const isHttpsUrl = (value) =>
   typeof value === "string" && value.startsWith("https://");
 
+const isValidMedia = (media) =>
+  media != null && media.uri != null ? isHttpsUrl(media.uri) : false;
+
+const isValidOptionalMedia = (media) =>
+  media == null || media.uri == null || isHttpsUrl(media.uri);
+
 const isValidMonthEntry = (entry) => {
   if (!entry || typeof entry !== "object") return false;
   if (typeof entry.id !== "number" || !Number.isFinite(entry.id)) return false;
   if (typeof entry.monthName !== "string" || entry.monthName.trim().length === 0)
     return false;
-  if (!entry.frontImage || !isHttpsUrl(entry.frontImage.uri)) return false;
-  if (
-    entry.backImage != null &&
-    entry.backImage.uri != null &&
-    !isHttpsUrl(entry.backImage.uri)
-  ) {
-    return false;
-  }
+
+  const hasFront = isValidMedia(entry.frontImage) || isValidMedia(entry.frontPdf);
+  if (!hasFront) return false;
+
+  if (!isValidOptionalMedia(entry.frontImage)) return false;
+  if (!isValidOptionalMedia(entry.backImage)) return false;
+  if (!isValidOptionalMedia(entry.frontPdf)) return false;
+  if (!isValidOptionalMedia(entry.backPdf)) return false;
   return true;
 };
 
