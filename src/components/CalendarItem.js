@@ -1,4 +1,11 @@
-import React, { memo, useState, useMemo, useRef, useEffect } from "react";
+import React, {
+  memo,
+  useState,
+  useMemo,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Animated } from "react-native";
 import { Image } from "expo-image";
 import Pdf from "react-native-pdf";
@@ -9,21 +16,46 @@ import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 
 const CalendarItem = memo(
-  ({ item, showBack, isActive = true, setIsScrollEnabled, maxWidth, maxHeight }) => {
+  ({
+    item,
+    showBack,
+    isActive = true,
+    setIsScrollEnabled,
+    maxWidth,
+    maxHeight,
+  }) => {
     const { width } = useScreenDimensions();
+
+    const activePdfUri = showBack
+      ? item?.backPdf?.uri || null
+      : item?.frontPdf?.uri || null;
+    const activeImageUri = showBack
+      ? item?.backImage?.uri || null
+      : item?.frontImage?.uri || null;
+
     const [loading, setLoading] = useState(true);
-    const [pdfFailed, setPdfFailed] = useState(false);
-    const [imageFailed, setImageFailed] = useState(false);
+    const [failedPdfUri, setFailedPdfUri] = useState(null);
+    const [failedImageUri, setFailedImageUri] = useState(null);
     const [aspectRatio, setAspectRatio] = useState(null);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.985)).current;
 
-    const pdfSource = showBack ? item.backPdf : item.frontPdf;
-    const imageSource = showBack ? item.backImage : item.frontImage;
-    const usePdf = Boolean(pdfSource?.uri) && !pdfFailed;
+    const pdfFailed = Boolean(activePdfUri) && failedPdfUri === activePdfUri;
+    const imageFailed =
+      Boolean(activeImageUri) && failedImageUri === activeImageUri;
+    const usePdf = Boolean(activePdfUri) && !pdfFailed;
 
-    const reveal = () => {
+    const pdfSource = useMemo(
+      () => (activePdfUri ? { uri: activePdfUri, cache: true } : null),
+      [activePdfUri],
+    );
+    const imageSource = useMemo(
+      () => (activeImageUri ? { uri: activeImageUri } : null),
+      [activeImageUri],
+    );
+
+    const reveal = useCallback(() => {
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -37,34 +69,101 @@ const CalendarItem = memo(
           useNativeDriver: true,
         }),
       ]).start();
-    };
+    }, [fadeAnim, scaleAnim]);
 
+    // Reset image loading strictly when the image URL changes (never on swipe/isActive)
     useEffect(() => {
-      if (usePdf && !isActive) {
+      if (usePdf || !activeImageUri) return;
+      setLoading(true);
+      setIsScrollEnabled(true);
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.985);
+    }, [activeImageUri, usePdf, fadeAnim, scaleAnim, setIsScrollEnabled]);
+
+    // Reset PDF loading when the active PDF URL changes or when this card becomes active
+    // (because <Pdf> unmounts while inactive to avoid concurrent libpdfium crashes)
+    useEffect(() => {
+      if (!usePdf) return;
+      if (!isActive) {
         setLoading(true);
         return;
       }
       setLoading(true);
-      setPdfFailed(false);
-      setImageFailed(false);
       setIsScrollEnabled(true);
       fadeAnim.setValue(0);
       scaleAnim.setValue(0.985);
-    }, [showBack, item, isActive, usePdf, fadeAnim, scaleAnim, setIsScrollEnabled]);
+    }, [activePdfUri, usePdf, isActive, fadeAnim, scaleAnim, setIsScrollEnabled]);
 
-    const handleImageLoad = (e) => {
+    // Safety net so a stalled network response never leaves an infinite spinner
+    useEffect(() => {
+      if (!loading) return;
+      if (usePdf && !isActive) return;
+
+      const timer = setTimeout(() => {
+        setLoading(false);
+        if (usePdf && activePdfUri) {
+          setFailedPdfUri(activePdfUri);
+        } else if (!usePdf && activeImageUri) {
+          setFailedImageUri(activeImageUri);
+        }
+        fadeAnim.setValue(1);
+        scaleAnim.setValue(1);
+      }, 25000);
+
+      return () => clearTimeout(timer);
+    }, [loading, usePdf, isActive, activePdfUri, activeImageUri, fadeAnim, scaleAnim]);
+
+    const handleImageLoad = useCallback(
+      (e) => {
+        setLoading(false);
+        const { width: imgW, height: imgH } = e.source || {};
+        if (imgW && imgH) {
+          setAspectRatio(imgW / imgH);
+        }
+        reveal();
+      },
+      [reveal],
+    );
+
+    const handleImageLoadEnd = useCallback(() => {
       setLoading(false);
-      const { width: imgW, height: imgH } = e.source || {};
-      if (imgW && imgH) {
-        setAspectRatio(imgW / imgH);
+      fadeAnim.setValue(1);
+      scaleAnim.setValue(1);
+    }, [fadeAnim, scaleAnim]);
+
+    const handleImageError = useCallback(() => {
+      setLoading(false);
+      if (activeImageUri) {
+        setFailedImageUri(activeImageUri);
       }
-      reveal();
-    };
+    }, [activeImageUri]);
 
-    const handlePdfLoad = () => {
+    const handlePdfLoad = useCallback(() => {
       setLoading(false);
       reveal();
-    };
+    }, [reveal]);
+
+    const handlePdfError = useCallback(
+      (error) => {
+        console.warn("PDF load failed:", error);
+        setLoading(false);
+        if (activePdfUri) {
+          setFailedPdfUri(activePdfUri);
+        }
+        if (!activeImageUri) {
+          fadeAnim.setValue(1);
+          scaleAnim.setValue(1);
+        }
+      },
+      [activePdfUri, activeImageUri, fadeAnim, scaleAnim],
+    );
+
+    const handleScaleChanged = useCallback(
+      (scale) => {
+        setIsScrollEnabled(scale <= 1.05);
+      },
+      [setIsScrollEnabled],
+    );
 
     const containerStyle = useMemo(
       () => ({
@@ -74,6 +173,15 @@ const CalendarItem = memo(
         justifyContent: "center",
       }),
       [width],
+    );
+
+    const pdfStyle = useMemo(
+      () => ({
+        width: maxWidth,
+        height: maxHeight,
+        backgroundColor: COLORS.background,
+      }),
+      [maxWidth, maxHeight],
     );
 
     const finalDimensions = useMemo(() => {
@@ -87,7 +195,7 @@ const CalendarItem = memo(
       return { width: maxHeight * aspectRatio, height: maxHeight };
     }, [maxWidth, maxHeight, aspectRatio]);
 
-    if (usePdf) {
+    if (usePdf && pdfSource) {
       // Mount only one live <Pdf> view at a time — libpdfium is not thread-safe
       // across concurrent PdfView instances inside a horizontal FlatList.
       if (!isActive) {
@@ -97,7 +205,7 @@ const CalendarItem = memo(
               style={[
                 styles.cardFrame,
                 styles.loaderOverlayStatic,
-                { width: finalDimensions.width, height: finalDimensions.height },
+                { width: maxWidth, height: maxHeight },
               ]}
             >
               <ActivityIndicator size="small" color={COLORS.primary} />
@@ -128,7 +236,8 @@ const CalendarItem = memo(
               }}
             >
               <Pdf
-                source={{ uri: pdfSource.uri, cache: true }}
+                key={activePdfUri}
+                source={pdfSource}
                 page={1}
                 singlePage={false}
                 enableDoubleTapZoom={true}
@@ -140,20 +249,10 @@ const CalendarItem = memo(
                 enablePaging={false}
                 enableAntialiasing={true}
                 spacing={0}
-                style={{ width: maxWidth, height: maxHeight, backgroundColor: COLORS.background }}
+                style={pdfStyle}
                 onLoadComplete={handlePdfLoad}
-                onScaleChanged={(scale) => {
-                  setIsScrollEnabled(scale <= 1.05);
-                }}
-                onError={(error) => {
-                  console.warn("PDF load failed:", error);
-                  setLoading(false);
-                  setPdfFailed(true);
-                  if (!imageSource?.uri) {
-                    fadeAnim.setValue(1);
-                    scaleAnim.setValue(1);
-                  }
-                }}
+                onScaleChanged={handleScaleChanged}
+                onError={handlePdfError}
               />
             </Animated.View>
           </View>
@@ -161,7 +260,7 @@ const CalendarItem = memo(
       );
     }
 
-    if (!imageSource?.uri || imageFailed) {
+    if (!imageSource || imageFailed) {
       return (
         <View style={containerStyle}>
           <View
@@ -220,10 +319,8 @@ const CalendarItem = memo(
                 quality={100}
                 cachePolicy="disk"
                 onLoad={handleImageLoad}
-                onError={() => {
-                  setLoading(false);
-                  setImageFailed(true);
-                }}
+                onLoadEnd={handleImageLoadEnd}
+                onError={handleImageError}
               />
             </Animated.View>
           </View>
@@ -262,12 +359,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.surfaceAlt,
-  },
-  pdf: {
-    flex: 1,
-    width: "100%",
-    height: "100%",
-    backgroundColor: COLORS.surface,
   },
   image: {
     width: "100%",
