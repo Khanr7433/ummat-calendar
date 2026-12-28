@@ -6,13 +6,14 @@ import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
+import { prefetchPriorityPdfs } from "../services/PdfPrefetchService";
 
 SplashScreen.preventAutoHideAsync({
   fade: true,
   duration: 50,
 });
 
-const SPLASH_DURATION_MS = 400;
+const SPLASH_DURATION_MS = 5000;
 
 export default function CustomSplashScreen({ onFinish }) {
   const { isVeryShort } = useScreenDimensions();
@@ -50,6 +51,9 @@ export default function CustomSplashScreen({ onFinish }) {
             useNativeDriver: true,
           }),
         ]).start();
+
+        // Warm active + adjacent PDF caches silently while the 5s splash is shown
+        void prefetchPriorityPdfs();
 
         await new Promise((resolve) => setTimeout(resolve, SPLASH_DURATION_MS));
       } catch (e) {
