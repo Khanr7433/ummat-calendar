@@ -1,7 +1,7 @@
 import React, { useRef, useCallback, useEffect, useState } from "react";
 import { View, Text, FlatList, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useApp } from "../context/AppContext";
+import { useCalendar, useUIModals } from "../context/AppContext";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
 import {
@@ -29,9 +29,6 @@ export default function HomeScreen() {
     currentMonthIndex,
     isScrollEnabled,
     showBack,
-    isMonthSelectorVisible,
-    isSettingsVisible,
-    isRemindersVisible,
     calendarData,
     calendarStatus,
     systemYear,
@@ -40,11 +37,16 @@ export default function HomeScreen() {
     setSelectedYear,
     setCurrentMonthIndex,
     setIsScrollEnabled,
+    setMonthIndex,
+  } = useCalendar();
+  const {
+    isMonthSelectorVisible,
+    isSettingsVisible,
+    isRemindersVisible,
     closeMonthSelector,
     closeSettings,
     closeReminders,
-    setMonthIndex,
-  } = useApp();
+  } = useUIModals();
 
   const paddingH = isTablet ? 32 : isCompact ? 4 : 8;
   const hasBanner = calendarStatus === "previous-year" && Boolean(selectedYear);

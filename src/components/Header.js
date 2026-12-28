@@ -4,12 +4,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
-import { useApp } from "../context/AppContext";
+import { useCalendar, useUIModals } from "../context/AppContext";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 function Header({ monthName, hasBackImage, topInset, onPressDate }) {
-  const { openMonthSelector, showBack, toggleFlip, headerDate } = useApp();
+  const { showBack, toggleFlip, headerDate } = useCalendar();
+  const { openMonthSelector } = useUIModals();
   const { isCompact, isTablet, contentMaxWidth } = useScreenDimensions();
 
   return (
