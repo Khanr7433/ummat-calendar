@@ -41,18 +41,20 @@ export function useAppStartup({
 
   useEffect(() => {
     const loadData = async () => {
-      await loadDailyNotificationSettings();
+      const [, dateData, cachedManifest] = await Promise.all([
+        loadDailyNotificationSettings(),
+        DateService.getDateData(new Date(), true),
+        CalendarManifestService.loadCachedManifest(),
+      ]);
 
-      const dateData = await DateService.getDateData(new Date(), true);
-      setHeaderDate(dateData);
-
-      await WidgetSyncService.sync();
-
-      const cachedManifest = await CalendarManifestService.loadCachedManifest();
+      if (dateData) {
+        setHeaderDate(dateData);
+      }
       if (cachedManifest) {
         applyManifest(cachedManifest);
       }
 
+      void WidgetSyncService.sync();
       void refreshRemoteManifest();
     };
 
