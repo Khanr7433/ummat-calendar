@@ -19,6 +19,7 @@ import BottomNav from "../components/BottomNav";
 import SettingsModal from "../components/SettingsModal";
 import RemindersModal from "../components/RemindersModal";
 import EmptyState from "../components/ui/EmptyState";
+import { prefetchNeighbors } from "../services/PdfPrefetchService";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -97,6 +98,13 @@ export default function HomeScreen() {
       });
     }
   }, [width, calendarData.length]);
+
+  // Silently warm persistent PDF cache for adjacent months while browsing
+  useEffect(() => {
+    if (calendarData.length > 0) {
+      void prefetchNeighbors(calendarData, currentMonthIndex);
+    }
+  }, [calendarData, currentMonthIndex]);
 
   const renderItem = useCallback(
     ({ item, index }) => (

@@ -4,22 +4,73 @@ import ReactNativeBlobUtil from "react-native-blob-util";
 import SHA1 from "crypto-js/sha1";
 import CalendarManifestService from "./CalendarManifestService";
 
+const PDF_CACHE_DIR = `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/pdf_cache`;
+const PREFETCH_CONCURRENCY = 2;
+
 /** @type {Set<string>} */
 const inFlightUrls = new Set();
+let cacheDirReady = false;
 
 /**
- * Prefetch a single HTTPS PDF directly into react-native-pdf's exact SHA-1 disk cache path.
+ * Ensure persistent DocumentDir/pdf_cache exists (never evicted by Android low-storage cleanup).
+ * @returns {Promise<void>}
+ */
+async function ensureCacheDir() {
+  if (cacheDirReady) return;
+  try {
+    const exists = await ReactNativeBlobUtil.fs.exists(PDF_CACHE_DIR);
+    if (!exists) {
+      await ReactNativeBlobUtil.fs.mkdir(PDF_CACHE_DIR);
+    }
+    cacheDirReady = true;
+  } catch (error) {
+    if (__DEV__) console.warn("Failed to create PDF cache dir:", error);
+  }
+}
+
+/**
+ * Deterministic local cache path for a remote PDF URL.
+ * @param {string} uri
+ * @returns {string}
+ */
+export function getPdfCachePath(uri) {
+  return `${PDF_CACHE_DIR}/${SHA1(uri)}.pdf`;
+}
+
+/**
+ * Return a direct `file://` URI if the PDF is already cached on disk and non-empty.
+ * @param {string | null | undefined} uri
+ * @returns {Promise<string | null>}
+ */
+export async function getLocalPdfUri(uri) {
+  if (!uri || !uri.startsWith("https://")) return null;
+  try {
+    const cacheFile = getPdfCachePath(uri);
+    const exists = await ReactNativeBlobUtil.fs.exists(cacheFile);
+    if (!exists) return null;
+    const stat = await ReactNativeBlobUtil.fs.stat(cacheFile);
+    if (Number(stat?.size) > 0) {
+      return `file://${cacheFile}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Prefetch a single HTTPS PDF directly into persistent disk cache.
  * Never touches native libpdfium, so it is completely thread-safe.
  * @param {string} uri
  * @returns {Promise<boolean>}
  */
-async function prefetchSinglePdf(uri) {
+export async function prefetchSinglePdf(uri) {
   if (!uri || !uri.startsWith("https://") || inFlightUrls.has(uri)) {
     return false;
   }
 
-  const filename = `${SHA1(uri)}.pdf`;
-  const cacheFile = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${filename}`;
+  await ensureCacheDir();
+  const cacheFile = getPdfCachePath(uri);
   const tempFile = `${cacheFile}.prefetch.tmp`;
 
   inFlightUrls.add(uri);
@@ -56,21 +107,38 @@ async function prefetchSinglePdf(uri) {
 }
 
 /**
- * Collect priority PDF URLs for the active year (current month front+back, then neighbors).
- * @param {Date} [now]
- * @returns {Promise<string[]>}
+ * Download a list of PDF URLs with bounded concurrency.
+ * @param {string[]} urls
+ * @param {number} [concurrency]
+ * @returns {Promise<void>}
  */
-async function getPriorityPdfUrls(now = new Date()) {
-  const cached = await CalendarManifestService.loadCachedManifest();
-  const manifest = cached || CalendarManifestService.getBundledManifest();
-  const resolved = CalendarManifestService.resolveActiveCalendar(
-    manifest,
-    now.getFullYear(),
-  );
-  const months = resolved.months || [];
-  if (months.length === 0) return [];
+async function prefetchWithConcurrency(urls, concurrency = PREFETCH_CONCURRENCY) {
+  const uniqueUrls = [...new Set(urls.filter((u) => u && u.startsWith("https://")))];
+  let cursor = 0;
 
-  const currentIdx = Math.min(Math.max(now.getMonth(), 0), months.length - 1);
+  const workers = Array.from(
+    { length: Math.min(concurrency, uniqueUrls.length) },
+    async () => {
+      while (cursor < uniqueUrls.length) {
+        const nextUrl = uniqueUrls[cursor++];
+        await prefetchSinglePdf(nextUrl);
+      }
+    },
+  );
+
+  await Promise.all(workers);
+}
+
+/**
+ * Collect priority PDF URLs around a month index (current front+back, then next/prev).
+ * @param {any[]} months
+ * @param {number} activeIndex
+ * @returns {string[]}
+ */
+export function collectPriorityPdfUrls(months, activeIndex) {
+  if (!Array.isArray(months) || months.length === 0) return [];
+
+  const currentIdx = Math.min(Math.max(activeIndex, 0), months.length - 1);
   const orderedIndices = [
     currentIdx,
     (currentIdx + 1) % months.length,
@@ -89,16 +157,36 @@ async function getPriorityPdfUrls(now = new Date()) {
 }
 
 /**
- * Silently warm the PDF disk cache in the background while the splash screen is visible.
- * Downloads sequentially to avoid saturating mobile bandwidth.
+ * Silently warm the persistent PDF cache for the current month and its neighbors.
+ * @param {any[]} months
+ * @param {number} activeIndex
+ * @returns {Promise<void>}
+ */
+export async function prefetchNeighbors(months, activeIndex) {
+  try {
+    const urls = collectPriorityPdfUrls(months, activeIndex);
+    if (urls.length === 0) return;
+    await prefetchWithConcurrency(urls, PREFETCH_CONCURRENCY);
+  } catch (error) {
+    if (__DEV__) console.warn("Neighbor PDF prefetch failed:", error);
+  }
+}
+
+/**
+ * Warm the persistent PDF disk cache while the 5s splash screen is visible.
+ * Downloads current month Front + Back concurrently first, then neighbors.
  * @returns {Promise<void>}
  */
 export async function prefetchPriorityPdfs() {
   try {
-    const urls = await getPriorityPdfUrls(new Date());
-    for (const uri of urls) {
-      await prefetchSinglePdf(uri);
-    }
+    const now = new Date();
+    const cached = await CalendarManifestService.loadCachedManifest();
+    const manifest = cached || CalendarManifestService.getBundledManifest();
+    const resolved = CalendarManifestService.resolveActiveCalendar(
+      manifest,
+      now.getFullYear(),
+    );
+    await prefetchNeighbors(resolved.months || [], now.getMonth());
   } catch (error) {
     if (__DEV__) console.warn("Priority PDF prefetch failed:", error);
   }

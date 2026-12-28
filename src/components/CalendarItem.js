@@ -7,6 +7,7 @@ import React, {
   useCallback,
 } from "react";
 import { View, Text, StyleSheet, ActivityIndicator, Animated } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import Pdf from "react-native-pdf";
 import { ReactNativeZoomableView } from "@dudigital/react-native-zoomable-view";
@@ -14,9 +15,24 @@ import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
+import {
+  getLocalPdfUri,
+  prefetchSinglePdf,
+} from "../services/PdfPrefetchService";
+
+const PDF_RATIO_STORAGE_KEY = "@ummat_pdf_aspect_ratio";
 
 // Shared across CalendarItem instances so all PDF pages hug the exact card ratio immediately
 let cachedPdfAspectRatio = null;
+
+AsyncStorage.getItem(PDF_RATIO_STORAGE_KEY)
+  .then((raw) => {
+    const parsed = raw ? Number.parseFloat(raw) : NaN;
+    if (Number.isFinite(parsed) && parsed > 0) {
+      cachedPdfAspectRatio = parsed;
+    }
+  })
+  .catch(() => {});
 
 const fitToBounds = (maxWidth, maxHeight, ratio) => {
   if (!ratio) {
@@ -52,6 +68,7 @@ const CalendarItem = memo(
     const [failedImageUri, setFailedImageUri] = useState(null);
     const [aspectRatio, setAspectRatio] = useState(null);
     const [pdfAspectRatio, setPdfAspectRatio] = useState(cachedPdfAspectRatio);
+    const [localPdfUri, setLocalPdfUri] = useState(null);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.985)).current;
@@ -61,10 +78,36 @@ const CalendarItem = memo(
       Boolean(activeImageUri) && failedImageUri === activeImageUri;
     const usePdf = Boolean(activePdfUri) && !pdfFailed;
 
-    const pdfSource = useMemo(
-      () => (activePdfUri ? { uri: activePdfUri, cache: true } : null),
-      [activePdfUri],
-    );
+    // Resolve persistent local file:// copy when available for instant zero-network loads
+    useEffect(() => {
+      let cancelled = false;
+      if (!activePdfUri) {
+        setLocalPdfUri(null);
+        return;
+      }
+
+      getLocalPdfUri(activePdfUri).then((cachedUri) => {
+        if (cancelled) return;
+        if (cachedUri) {
+          setLocalPdfUri(cachedUri);
+        } else {
+          setLocalPdfUri(null);
+          void prefetchSinglePdf(activePdfUri);
+        }
+      });
+
+      return () => {
+        cancelled = true;
+      };
+    }, [activePdfUri]);
+
+    const pdfSource = useMemo(() => {
+      if (!activePdfUri) return null;
+      if (localPdfUri) {
+        return { uri: localPdfUri, cache: false };
+      }
+      return { uri: activePdfUri, cache: true };
+    }, [activePdfUri, localPdfUri]);
     const imageSource = useMemo(
       () => (activeImageUri ? { uri: activeImageUri } : null),
       [activeImageUri],
@@ -157,6 +200,9 @@ const CalendarItem = memo(
         if (size?.width && size?.height) {
           const ratio = size.width / size.height;
           if (Number.isFinite(ratio) && ratio > 0) {
+            if (!cachedPdfAspectRatio || Math.abs(cachedPdfAspectRatio - ratio) >= 0.005) {
+              void AsyncStorage.setItem(PDF_RATIO_STORAGE_KEY, String(ratio)).catch(() => {});
+            }
             cachedPdfAspectRatio = ratio;
             setPdfAspectRatio((prev) =>
               prev && Math.abs(prev - ratio) < 0.005 ? prev : ratio,
@@ -286,6 +332,7 @@ const CalendarItem = memo(
                 fitPolicy={2}
                 enablePaging={false}
                 enableAntialiasing={true}
+                enableAnnotationRendering={false}
                 spacing={0}
                 style={pdfStyle}
                 onLoadComplete={handlePdfLoad}
