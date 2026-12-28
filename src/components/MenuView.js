@@ -101,7 +101,7 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
       </View>
 
       <Text style={styles.sectionTitle}>COMMUNITY</Text>
-      <View style={styles.socialRow}>
+      <View style={styles.socialGrid}>
         {socialLinks.map((social) => (
           <PressableScale
             key={social.label}
@@ -110,7 +110,10 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
             accessibilityRole="link"
             accessibilityLabel={`Open ${social.label}`}
           >
-            <Ionicons name={social.icon} size={20} color={social.color} />
+            <Ionicons name={social.icon} size={26} color={social.color} />
+            <Text style={styles.socialLabel} numberOfLines={1}>
+              {social.label}
+            </Text>
           </PressableScale>
         ))}
       </View>
@@ -168,14 +171,14 @@ const styles = StyleSheet.create({
     borderRadius: LAYOUT.radius.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: LAYOUT.spacing.sm,
-    gap: 12,
+    padding: LAYOUT.spacing.m,
+    gap: 16,
     marginBottom: LAYOUT.spacing.l,
   },
   logoBox: {
-    width: 44,
-    height: 44,
-    borderRadius: LAYOUT.radius.sm,
+    width: 76,
+    height: 76,
+    borderRadius: LAYOUT.radius.md,
     backgroundColor: COLORS.surfaceAlt,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -183,20 +186,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logo: {
-    width: 32,
-    height: 32,
+    width: 60,
+    height: 60,
   },
   brandMeta: {
     flex: 1,
   },
   appName: {
-    ...TYPOGRAPHY.h3,
+    ...TYPOGRAPHY.h2,
     color: COLORS.textPrimary,
   },
   brandSub: {
-    ...TYPOGRAPHY.meta,
+    ...TYPOGRAPHY.bodySecondary,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
   },
   sectionTitle: {
     ...TYPOGRAPHY.sectionHeader,
@@ -251,21 +254,29 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.caption,
     color: COLORS.textTertiary,
   },
-  socialRow: {
+  socialGrid: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: 8,
+    rowGap: 10,
     marginBottom: LAYOUT.spacing.xl,
   },
   socialCard: {
-    flex: 1,
-    height: 44,
+    width: "31.5%",
+    height: 66,
     borderRadius: LAYOUT.radius.md,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
+    gap: 5,
+  },
+  socialLabel: {
+    ...TYPOGRAPHY.meta,
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    fontWeight: "500",
   },
   footerText: {
     ...TYPOGRAPHY.meta,
