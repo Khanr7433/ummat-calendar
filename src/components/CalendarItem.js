@@ -127,9 +127,7 @@ const CalendarItem = memo(
 
     const handleImageLoadEnd = useCallback(() => {
       setLoading(false);
-      fadeAnim.setValue(1);
-      scaleAnim.setValue(1);
-    }, [fadeAnim, scaleAnim]);
+    }, []);
 
     const handleImageError = useCallback(() => {
       setLoading(false);
@@ -245,7 +243,7 @@ const CalendarItem = memo(
                 minScale={1}
                 maxScale={4}
                 scale={1}
-                fitPolicy={0}
+                fitPolicy={2}
                 enablePaging={false}
                 enableAntialiasing={true}
                 spacing={0}
