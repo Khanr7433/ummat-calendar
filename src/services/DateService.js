@@ -1,32 +1,60 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
 
+const HIJRI_FETCH_TIMEOUT_MS = 10000;
+
 class DateService {
+  constructor() {
+    this._inFlightRequests = new Map();
+  }
+
   /**
    * Fetch Hijri calendar data from API based on location/date
    */
   async fetchHijriCalendar(year, month, latitude, longitude) {
-    try {
-      // Default to Configured Location (India) if location is unavailable
-      const lat = latitude || APP_CONFIG.LOCATION.LATITUDE;
-      const long = longitude || APP_CONFIG.LOCATION.LONGITUDE;
-      const method = APP_CONFIG.LOCATION.METHOD;
-
-      let url = `${APP_CONFIG.HIJRI_API_BASE}/${month}/${year}?method=${method}&latitude=${lat}&longitude=${long}`;
-
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (data.code === 200 && data.data) {
-        // Cache the data
-        await this.cacheMonthData(year, month, data.data);
-        return data.data;
-      }
-      return null;
-    } catch (error) {
-      console.warn("Error fetching Hijri calendar:", error);
-      return null;
+    const cacheKey = `${year}_${month}`;
+    if (this._inFlightRequests.has(cacheKey)) {
+      return this._inFlightRequests.get(cacheKey);
     }
+
+    const requestPromise = (async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(
+        () => controller.abort(),
+        HIJRI_FETCH_TIMEOUT_MS,
+      );
+
+      try {
+        // Default to Configured Location (India) if location is unavailable
+        const lat = latitude || APP_CONFIG.LOCATION.LATITUDE;
+        const long = longitude || APP_CONFIG.LOCATION.LONGITUDE;
+        const method = APP_CONFIG.LOCATION.METHOD;
+
+        const url = `${APP_CONFIG.HIJRI_API_BASE}/${month}/${year}?method=${method}&latitude=${lat}&longitude=${long}`;
+
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) {
+          return null;
+        }
+        const data = await response.json();
+
+        if (data.code === 200 && data.data) {
+          // Cache the data
+          await this.cacheMonthData(year, month, data.data);
+          return data.data;
+        }
+        return null;
+      } catch (error) {
+        console.warn("Error fetching Hijri calendar:", error);
+        return null;
+      } finally {
+        clearTimeout(timeoutId);
+        this._inFlightRequests.delete(cacheKey);
+      }
+    })();
+
+    this._inFlightRequests.set(cacheKey, requestPromise);
+    return requestPromise;
   }
 
   /**
