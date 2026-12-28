@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import CustomSplashScreen from "./src/screens/CustomSplashScreen";
 import HomeScreen from "./src/screens/HomeScreen";
+import ErrorBoundary from "./src/components/ErrorBoundary";
 import { AppProvider } from "./src/context/AppContext";
 import { ReminderService } from "./src/services/ReminderService";
 import { registerBackgroundSync } from "./src/services/BackgroundSync";
@@ -34,9 +35,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={styles.root}>
-        <AppProvider>
-          <HomeScreen />
-        </AppProvider>
+        <ErrorBoundary>
+          <AppProvider>
+            <HomeScreen />
+          </AppProvider>
+        </ErrorBoundary>
         {!appIsReady && (
           <CustomSplashScreen onFinish={() => setAppIsReady(true)} />
         )}
