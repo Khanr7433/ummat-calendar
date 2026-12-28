@@ -1,9 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
-import bundledCalendarData from "../data/calendarData";
 import bundledManifest from "../../calendar-manifest.json";
-
-const BUNDLED_YEAR = "2026";
 
 const isHttpsUrl = (value) =>
   typeof value === "string" && value.startsWith("https://");
@@ -48,16 +45,7 @@ export const validateManifest = (payload) => {
   return true;
 };
 
-export const getBundledManifest = () =>
-  validateManifest(bundledManifest)
-    ? bundledManifest
-    : {
-        schemaVersion: 1,
-        updatedAt: null,
-        years: {
-          [BUNDLED_YEAR]: bundledCalendarData,
-        },
-      };
+export const getBundledManifest = () => bundledManifest;
 
 export const resolveActiveCalendar = (
   manifest,
