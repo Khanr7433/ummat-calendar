@@ -4,6 +4,7 @@ import { REMINDER_CONFIG } from "../constants/reminderConfig";
 
 class NotificationManager {
   constructor() {
+    this._channelsInitialized = false;
     this.configureHandler();
   }
 
@@ -20,8 +21,8 @@ class NotificationManager {
 
   async requestPermissions() {
     try {
-      if (Platform.OS === "android") {
-        // Create a channel for each sound option
+      if (Platform.OS === "android" && !this._channelsInitialized) {
+        // Create a channel for each sound option once per app session
         for (const sound of REMINDER_CONFIG.SOUNDS) {
           // Filename without extension for Android resource
           const resourceName = sound.filename.split(".")[0];
@@ -33,6 +34,7 @@ class NotificationManager {
             ...REMINDER_CONFIG.BASE_CHANNEL_SETTINGS,
           });
         }
+        this._channelsInitialized = true;
       }
 
       await Notifications.setNotificationCategoryAsync(
