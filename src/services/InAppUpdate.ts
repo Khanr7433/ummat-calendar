@@ -23,6 +23,6 @@ export const checkAppUpdate = async () => {
       await inAppUpdates.startUpdate(updateOptions);
     }
   } catch (error) {
-    console.log("Error checking for updates:", error);
+    if (__DEV__) console.log("Error checking for updates:", error);
   }
 };

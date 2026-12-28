@@ -20,10 +20,9 @@ class WidgetSyncService {
     try {
       const nowTime = Date.now();
       if (!force && nowTime - this.lastSyncTime < this.MIN_SYNC_INTERVAL) {
-        console.log("Skipping Widget Sync (Throttled)");
+        if (__DEV__) console.log("Skipping Widget Sync (Throttled)");
         return;
       }
-      this.lastSyncTime = nowTime;
 
       const now = new Date();
 
@@ -55,12 +54,13 @@ class WidgetSyncService {
         hijriDateText,
       );
 
-      console.log("Widget Data Synced:", topDateText, hijriDateText);
+      this.lastSyncTime = Date.now();
+      if (__DEV__) console.log("Widget Data Synced:", topDateText, hijriDateText);
 
       // 4. Force Widget Update
       if (NativeModules.WidgetHelper) {
         NativeModules.WidgetHelper.forceUpdate();
-        console.log("Widget Update Triggered via Native Module");
+        if (__DEV__) console.log("Widget Update Triggered via Native Module");
       } else {
         console.warn("WidgetHelper Native Module not found");
       }
