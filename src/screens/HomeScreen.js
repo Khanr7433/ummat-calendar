@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useEffect } from "react";
+import React, { useRef, useCallback, useEffect, useState } from "react";
 import { View, Text, FlatList, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useApp } from "../context/AppContext";
@@ -46,12 +46,41 @@ export default function HomeScreen() {
     setMonthIndex,
   } = useApp();
 
-  const paddingH = isTablet ? 48 : isCompact ? 12 : 20;
-  const maxWidth = isTablet ? Math.min(width - paddingH, 680) : width - paddingH;
+  const paddingH = isTablet ? 32 : isCompact ? 4 : 8;
   const hasBanner = calendarStatus === "previous-year" && Boolean(selectedYear);
-  const availableH =
-    height - insets.top - insets.bottom - LAYOUT.heights.header - LAYOUT.heights.bottomBar - (hasBanner ? 46 : 16);
-  const maxHeight = Math.max(availableH, 240);
+  const [contentSize, setContentSize] = useState(null);
+
+  const handleContentLayout = useCallback((event) => {
+    const { width: layoutW, height: layoutH } = event.nativeEvent.layout;
+    if (layoutW > 0 && layoutH > 0) {
+      setContentSize((prev) =>
+        prev &&
+        Math.abs(prev.width - layoutW) < 1 &&
+        Math.abs(prev.height - layoutH) < 1
+          ? prev
+          : { width: layoutW, height: layoutH },
+      );
+    }
+  }, []);
+
+  const fallbackMaxH = Math.max(
+    height -
+      insets.top -
+      insets.bottom -
+      LAYOUT.heights.header -
+      LAYOUT.heights.bottomBar -
+      (hasBanner ? 44 : 8),
+    240,
+  );
+  const measuredW = contentSize?.width || width;
+  const maxWidth = isTablet
+    ? Math.min(measuredW - paddingH, 680)
+    : Math.max(measuredW - paddingH, 200);
+  const bannerOffset = hasBanner ? 38 : 4;
+  const maxHeight = Math.max(
+    (contentSize ? contentSize.height - bannerOffset : fallbackMaxH),
+    240,
+  );
 
   // Re-align FlatList paging offset whenever window width changes (split-screen / foldable)
   useEffect(() => {
@@ -92,13 +121,20 @@ export default function HomeScreen() {
     [width],
   );
 
-  const handleScroll = (event) => {
-    const scrollPosition = event.nativeEvent.contentOffset.x;
-    const index = Math.round(scrollPosition / width);
-    if (index !== currentMonthIndex && index >= 0 && index < calendarData.length) {
-      setCurrentMonthIndex(index);
-    }
-  };
+  const handleScroll = useCallback(
+    (event) => {
+      const scrollPosition = event.nativeEvent.contentOffset.x;
+      const index = Math.round(scrollPosition / width);
+      if (
+        index !== currentMonthIndex &&
+        index >= 0 &&
+        index < calendarData.length
+      ) {
+        setCurrentMonthIndex(index);
+      }
+    },
+    [width, currentMonthIndex, calendarData.length, setCurrentMonthIndex],
+  );
 
   const onSelectMonth = (index) => {
     closeMonthSelector();
@@ -152,7 +188,7 @@ export default function HomeScreen() {
         onPressDate={handleDatePress}
       />
 
-      <View style={styles.contentContainer}>
+      <View style={styles.contentContainer} onLayout={handleContentLayout}>
         {hasBanner && (
           <View style={styles.fallbackBanner}>
             <Ionicons
