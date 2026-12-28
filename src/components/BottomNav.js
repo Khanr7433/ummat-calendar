@@ -4,12 +4,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
-import { useApp } from "../context/AppContext";
+import { useUIModals } from "../context/AppContext";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import PressableScale from "./ui/PressableScale";
 
 const BottomNav = () => {
-  const { openReminders, openSettings } = useApp();
+  const { openReminders, openSettings } = useUIModals();
   const { isTablet, contentMaxWidth } = useScreenDimensions();
 
   return (

@@ -9,7 +9,8 @@ import { useAppStartup } from "../hooks/useAppStartup";
 import { useCalendarState } from "../hooks/useCalendarState";
 import { useDailyNotificationSettings } from "../hooks/useDailyNotificationSettings";
 
-const AppContext = createContext();
+const CalendarContext = createContext();
+const UIModalContext = createContext();
 
 export const AppProvider = ({ children }) => {
   const {
@@ -62,29 +63,44 @@ export const AppProvider = ({ children }) => {
   const openReminders = useCallback(() => setRemindersVisible(true), []);
   const closeReminders = useCallback(() => setRemindersVisible(false), []);
 
-  const value = useMemo(
+  const calendarValue = useMemo(
     () => ({
-      // State
       currentMonthIndex,
       isScrollEnabled,
       showBack,
-      isMonthSelectorVisible,
-      isSettingsVisible,
-      isRemindersVisible,
       calendarData,
       calendarStatus,
       systemYear,
       availableYears,
       selectedYear,
       setSelectedYear,
-
-      // Setters
       setIsScrollEnabled,
       setCurrentMonthIndex,
-
-      // Actions
       toggleFlip,
       setMonthIndex,
+      headerDate,
+    }),
+    [
+      currentMonthIndex,
+      isScrollEnabled,
+      showBack,
+      calendarData,
+      calendarStatus,
+      systemYear,
+      availableYears,
+      selectedYear,
+      setSelectedYear,
+      toggleFlip,
+      setMonthIndex,
+      headerDate,
+    ],
+  );
+
+  const uiModalValue = useMemo(
+    () => ({
+      isMonthSelectorVisible,
+      isSettingsVisible,
+      isRemindersVisible,
       openMonthSelector,
       closeMonthSelector,
       openSettings,
@@ -93,41 +109,50 @@ export const AppProvider = ({ children }) => {
       closeReminders,
       dailyNotificationSettings,
       updateDailyNotificationSettings,
-      headerDate,
     }),
     [
-      currentMonthIndex,
-      isScrollEnabled,
-      showBack,
       isMonthSelectorVisible,
       isSettingsVisible,
       isRemindersVisible,
-      dailyNotificationSettings,
-      headerDate,
-      calendarData,
-      calendarStatus,
-      systemYear,
-      availableYears,
-      selectedYear,
-      setSelectedYear,
-      toggleFlip,
-      setMonthIndex,
       openMonthSelector,
       closeMonthSelector,
       openSettings,
       closeSettings,
       openReminders,
       closeReminders,
+      dailyNotificationSettings,
+      updateDailyNotificationSettings,
     ],
   );
 
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+  return (
+    <UIModalContext.Provider value={uiModalValue}>
+      <CalendarContext.Provider value={calendarValue}>
+        {children}
+      </CalendarContext.Provider>
+    </UIModalContext.Provider>
+  );
 };
 
-export const useApp = () => {
-  const context = useContext(AppContext);
+export const useCalendar = () => {
+  const context = useContext(CalendarContext);
   if (!context) {
-    throw new Error("useApp must be used within an AppProvider");
+    throw new Error("useCalendar must be used within an AppProvider");
   }
   return context;
+};
+
+export const useUIModals = () => {
+  const context = useContext(UIModalContext);
+  if (!context) {
+    throw new Error("useUIModals must be used within an AppProvider");
+  }
+  return context;
+};
+
+// Backward-compatible combined hook
+export const useApp = () => {
+  const calendar = useCalendar();
+  const ui = useUIModals();
+  return useMemo(() => ({ ...calendar, ...ui }), [calendar, ui]);
 };
