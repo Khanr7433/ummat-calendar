@@ -213,6 +213,7 @@ const CalendarItem = memo(
         width: pdfInnerWidth,
         height: pdfInnerHeight,
         backgroundColor: COLORS.surface,
+        borderRadius: LAYOUT.radius.sm,
       }),
       [pdfInnerWidth, pdfInnerHeight],
     );
@@ -249,6 +250,8 @@ const CalendarItem = memo(
       return (
         <View style={containerStyle}>
           <View
+            key={pdfKey}
+            collapsable={false}
             style={[
               styles.cardFrame,
               {
@@ -267,10 +270,11 @@ const CalendarItem = memo(
                 width: pdfInnerWidth,
                 height: pdfInnerHeight,
                 opacity: fadeAnim,
+                borderRadius: LAYOUT.radius.sm,
+                overflow: "hidden",
               }}
             >
               <Pdf
-                key={pdfKey}
                 source={pdfSource}
                 page={1}
                 singlePage={false}
@@ -289,6 +293,7 @@ const CalendarItem = memo(
                 onError={handlePdfError}
               />
             </Animated.View>
+            <View pointerEvents="none" style={styles.pdfBorderOverlay} />
           </View>
         </View>
       );
@@ -377,6 +382,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: "hidden",
+  },
+  pdfBorderOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: LAYOUT.radius.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    zIndex: 6,
   },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,
