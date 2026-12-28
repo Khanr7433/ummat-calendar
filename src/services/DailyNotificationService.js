@@ -24,9 +24,27 @@ class DailyNotificationService {
       const json = await AsyncStorage.getItem(SETTINGS_KEY);
       if (json) {
         const settings = JSON.parse(json);
-        this.isEnabled = true;
-        this.notificationTime = settings.notificationTime;
-        this.useLocation = true;
+        if (settings && typeof settings === "object") {
+          if (typeof settings.isEnabled === "boolean") {
+            this.isEnabled = settings.isEnabled;
+          }
+          if (typeof settings.useLocation === "boolean") {
+            this.useLocation = settings.useLocation;
+          }
+          const t = settings.notificationTime;
+          if (
+            t &&
+            typeof t === "object" &&
+            Number.isInteger(t.hour) &&
+            t.hour >= 0 &&
+            t.hour <= 23 &&
+            Number.isInteger(t.minute) &&
+            t.minute >= 0 &&
+            t.minute <= 59
+          ) {
+            this.notificationTime = { hour: t.hour, minute: t.minute };
+          }
+        }
       }
     } catch (error) {
       console.warn("Error loading daily notification settings:", error);
