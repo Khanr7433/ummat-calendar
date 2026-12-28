@@ -1,3 +1,5 @@
+// @ts-check
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
 
@@ -10,6 +12,10 @@ class DateService {
 
   /**
    * Fetch Hijri calendar data from API based on location/date
+   * @param {number} year
+   * @param {number} month
+   * @param {number | null | undefined} [latitude]
+   * @param {number | null | undefined} [longitude]
    */
   async fetchHijriCalendar(year, month, latitude, longitude) {
     const cacheKey = `${year}_${month}`;
@@ -59,6 +65,9 @@ class DateService {
 
   /**
    * Cache month data to AsyncStorage and prune stale months
+   * @param {number} year
+   * @param {number} month
+   * @param {any[]} data
    */
   async cacheMonthData(year, month, data) {
     try {
@@ -101,6 +110,8 @@ class DateService {
 
   /**
    * Get cached data
+   * @param {number} year
+   * @param {number} month
    */
   async getCachedMonthData(year, month) {
     try {
@@ -114,6 +125,7 @@ class DateService {
 
   /**
    * Offline fallback for Hijri date using Intl API
+   * @param {Date} date
    */
   getOfflineHijriDate(date) {
     try {
@@ -131,6 +143,8 @@ class DateService {
   /**
    * Main method to get date data for a specific Date object
    * Returns { gregorian: string, hijri: string }
+   * @param {Date} date
+   * @param {boolean} [useLocation]
    */
   async getDateData(date, useLocation = true) {
     let hijriDateStr = "";
@@ -163,7 +177,7 @@ class DateService {
     if (monthData) {
       // Aladhan API returns array of days. Format: DD-MM-YYYY
       const dateString = `${String(lookupDay).padStart(2, "0")}-${String(lookupMonth).padStart(2, "0")}-${lookupYear}`;
-      const dayData = monthData.find((d) => d.gregorian.date === dateString);
+      const dayData = monthData.find((/** @type {any} */ d) => d.gregorian.date === dateString);
 
       if (dayData && dayData.hijri) {
         hijriDateStr = `${dayData.hijri.day} ${dayData.hijri.month.en} ${dayData.hijri.year}`;

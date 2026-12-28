@@ -1,16 +1,22 @@
+// @ts-check
+
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
 import bundledManifest from "../../calendar-manifest.json";
 
+/** @param {unknown} value */
 const isHttpsUrl = (value) =>
   typeof value === "string" && value.startsWith("https://");
 
+/** @param {any} media */
 const isValidMedia = (media) =>
   media != null && media.uri != null ? isHttpsUrl(media.uri) : false;
 
+/** @param {any} media */
 const isValidOptionalMedia = (media) =>
   media == null || media.uri == null || isHttpsUrl(media.uri);
 
+/** @param {any} entry */
 const isValidMonthEntry = (entry) => {
   if (!entry || typeof entry !== "object") return false;
   if (typeof entry.id !== "number" || !Number.isFinite(entry.id)) return false;
@@ -27,6 +33,7 @@ const isValidMonthEntry = (entry) => {
   return true;
 };
 
+/** @param {any} payload */
 export const validateManifest = (payload) => {
   if (!payload || typeof payload !== "object") return false;
   if (payload.schemaVersion !== 1) return false;
@@ -47,6 +54,10 @@ export const validateManifest = (payload) => {
 
 export const getBundledManifest = () => bundledManifest;
 
+/**
+ * @param {any} manifest
+ * @param {number} [targetYear]
+ */
 export const resolveActiveCalendar = (
   manifest,
   targetYear = new Date().getFullYear(),
@@ -119,6 +130,7 @@ class CalendarManifestService {
     }
   }
 
+  /** @param {any} manifest */
   async saveCachedManifest(manifest) {
     try {
       if (!validateManifest(manifest)) return false;
@@ -172,6 +184,7 @@ class CalendarManifestService {
     return this._inFlightFetch;
   }
 
+  /** @param {any} payload */
   validateManifest(payload) {
     return validateManifest(payload);
   }
@@ -180,6 +193,10 @@ class CalendarManifestService {
     return getBundledManifest();
   }
 
+  /**
+   * @param {any} manifest
+   * @param {number} [targetYear]
+   */
   resolveActiveCalendar(manifest, targetYear = new Date().getFullYear()) {
     return resolveActiveCalendar(manifest, targetYear);
   }
