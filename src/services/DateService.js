@@ -58,14 +58,44 @@ class DateService {
   }
 
   /**
-   * Cache month data to AsyncStorage
+   * Cache month data to AsyncStorage and prune stale months
    */
   async cacheMonthData(year, month, data) {
     try {
       const key = `${APP_CONFIG.CACHE_KEY_PREFIX}${year}_${month}`;
       await AsyncStorage.setItem(key, JSON.stringify(data));
+      await this.pruneOldMonthCaches(new Date(year, month - 1, 1));
     } catch (error) {
       console.warn("Error caching data:", error);
+    }
+  }
+
+  /**
+   * Remove cached Hijri month keys outside [previous, current, next]
+   */
+  async pruneOldMonthCaches(referenceDate = new Date()) {
+    try {
+      const allowed = new Set();
+      for (const delta of [-1, 0, 1]) {
+        const d = new Date(
+          referenceDate.getFullYear(),
+          referenceDate.getMonth() + delta,
+          1,
+        );
+        allowed.add(
+          `${APP_CONFIG.CACHE_KEY_PREFIX}${d.getFullYear()}_${d.getMonth() + 1}`,
+        );
+      }
+      const allKeys = await AsyncStorage.getAllKeys();
+      const staleKeys = allKeys.filter(
+        (key) =>
+          key.startsWith(APP_CONFIG.CACHE_KEY_PREFIX) && !allowed.has(key),
+      );
+      if (staleKeys.length > 0) {
+        await AsyncStorage.multiRemove(staleKeys);
+      }
+    } catch (error) {
+      console.warn("Error pruning Hijri caches:", error);
     }
   }
 
