@@ -1,3 +1,5 @@
+// @ts-check
+
 import DefaultPreference from "react-native-default-preference";
 import { NativeModules } from "react-native";
 import DateService from "./DateService";
@@ -31,8 +33,12 @@ class WidgetSyncService {
       const monthNameEng = now.toLocaleDateString("en-US", { month: "long" });
       const dateNum = now.getDate();
 
-      const dayNameUrdu = urduDays[dayNameEng] || dayNameEng;
-      const monthNameUrdu = urduMonths[monthNameEng] || monthNameEng;
+      const dayNameUrdu =
+        /** @type {Record<string, string>} */ (urduDays)[dayNameEng] ||
+        dayNameEng;
+      const monthNameUrdu =
+        /** @type {Record<string, string>} */ (urduMonths)[monthNameEng] ||
+        monthNameEng;
 
       const topDateText = `${dayNameUrdu} ${dateNum} ${monthNameUrdu}`;
 

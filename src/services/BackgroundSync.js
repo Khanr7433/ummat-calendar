@@ -1,3 +1,5 @@
+// @ts-check
+
 import * as TaskManager from "expo-task-manager";
 import * as BackgroundFetch from "expo-background-fetch";
 import WidgetSyncService from "./WidgetSyncService";

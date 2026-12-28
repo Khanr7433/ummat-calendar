@@ -1,3 +1,5 @@
+// @ts-check
+
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { REMINDER_CONFIG } from "../constants/reminderConfig";
@@ -93,7 +95,7 @@ class NotificationManager {
           categoryIdentifier: REMINDER_CONFIG.ACTION_CATEGORY,
         },
         trigger,
-        identifier,
+        identifier: identifier || undefined,
       });
     } catch (error) {
       console.error("[NotificationManager] Schedule Failed:", error);
@@ -110,6 +112,7 @@ class NotificationManager {
     return await Notifications.getAllScheduledNotificationsAsync();
   }
 
+  /** @param {string | null | undefined} notificationId */
   async cancel(notificationId) {
     if (notificationId) {
       await Notifications.cancelScheduledNotificationAsync(notificationId);
@@ -120,6 +123,7 @@ class NotificationManager {
     await Notifications.cancelAllScheduledNotificationsAsync();
   }
 
+  /** @param {string | null | undefined} notificationId */
   async dismiss(notificationId) {
     if (notificationId) {
       await Notifications.dismissNotificationAsync(notificationId);

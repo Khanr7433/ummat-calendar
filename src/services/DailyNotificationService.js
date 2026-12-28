@@ -1,3 +1,5 @@
+// @ts-check
+
 import NotificationManager from "./NotificationManager";
 import DateService from "./DateService";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -5,6 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 const DAILY_NOTIFICATION_ID_PREFIX = "daily_date_notification_";
 const SETTINGS_KEY = "daily_notification_settings";
 
+/** @param {Date} date */
 export const formatLocalDateKey = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -51,6 +54,11 @@ class DailyNotificationService {
     }
   }
 
+  /**
+   * @param {boolean} isEnabled
+   * @param {{hour: number, minute: number}} notificationTime
+   * @param {boolean} useLocation
+   */
   async saveSettings(isEnabled, notificationTime, useLocation) {
     try {
       this.isEnabled = isEnabled;
