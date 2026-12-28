@@ -15,6 +15,20 @@ import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 
+// Shared across CalendarItem instances so all PDF pages hug the exact card ratio immediately
+let cachedPdfAspectRatio = null;
+
+const fitToBounds = (maxWidth, maxHeight, ratio) => {
+  if (!ratio) {
+    return { width: maxWidth, height: maxHeight };
+  }
+  const heightAtMaxWidth = maxWidth / ratio;
+  if (heightAtMaxWidth <= maxHeight) {
+    return { width: maxWidth, height: heightAtMaxWidth };
+  }
+  return { width: maxHeight * ratio, height: maxHeight };
+};
+
 const CalendarItem = memo(
   ({
     item,
@@ -37,6 +51,7 @@ const CalendarItem = memo(
     const [failedPdfUri, setFailedPdfUri] = useState(null);
     const [failedImageUri, setFailedImageUri] = useState(null);
     const [aspectRatio, setAspectRatio] = useState(null);
+    const [pdfAspectRatio, setPdfAspectRatio] = useState(cachedPdfAspectRatio);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.985)).current;
@@ -136,10 +151,22 @@ const CalendarItem = memo(
       }
     }, [activeImageUri]);
 
-    const handlePdfLoad = useCallback(() => {
-      setLoading(false);
-      reveal();
-    }, [reveal]);
+    const handlePdfLoad = useCallback(
+      (numberOfPages, filePath, size) => {
+        setLoading(false);
+        if (size?.width && size?.height) {
+          const ratio = size.width / size.height;
+          if (Number.isFinite(ratio) && ratio > 0) {
+            cachedPdfAspectRatio = ratio;
+            setPdfAspectRatio((prev) =>
+              prev && Math.abs(prev - ratio) < 0.005 ? prev : ratio,
+            );
+          }
+        }
+        reveal();
+      },
+      [reveal],
+    );
 
     const handlePdfError = useCallback(
       (error) => {
@@ -173,8 +200,13 @@ const CalendarItem = memo(
       [width],
     );
 
-    const pdfInnerWidth = Math.max(maxWidth - 2, 1);
-    const pdfInnerHeight = Math.max(maxHeight - 2, 1);
+    const pdfCardDimensions = useMemo(
+      () => fitToBounds(maxWidth, maxHeight, pdfAspectRatio || cachedPdfAspectRatio),
+      [maxWidth, maxHeight, pdfAspectRatio],
+    );
+
+    const pdfInnerWidth = Math.max(pdfCardDimensions.width - 2, 1);
+    const pdfInnerHeight = Math.max(pdfCardDimensions.height - 2, 1);
 
     const pdfStyle = useMemo(
       () => ({
@@ -185,16 +217,10 @@ const CalendarItem = memo(
       [pdfInnerWidth, pdfInnerHeight],
     );
 
-    const finalDimensions = useMemo(() => {
-      if (!aspectRatio) {
-        return { width: maxWidth, height: maxHeight };
-      }
-      const heightAtMaxWidth = maxWidth / aspectRatio;
-      if (heightAtMaxWidth <= maxHeight) {
-        return { width: maxWidth, height: heightAtMaxWidth };
-      }
-      return { width: maxHeight * aspectRatio, height: maxHeight };
-    }, [maxWidth, maxHeight, aspectRatio]);
+    const finalDimensions = useMemo(
+      () => fitToBounds(maxWidth, maxHeight, aspectRatio),
+      [maxWidth, maxHeight, aspectRatio],
+    );
 
     if (usePdf && pdfSource) {
       // Mount only one live <Pdf> view at a time — libpdfium is not thread-safe
@@ -206,7 +232,10 @@ const CalendarItem = memo(
               style={[
                 styles.cardFrame,
                 styles.loaderOverlayStatic,
-                { width: maxWidth, height: maxHeight },
+                {
+                  width: pdfCardDimensions.width,
+                  height: pdfCardDimensions.height,
+                },
               ]}
             >
               <ActivityIndicator size="small" color={COLORS.primary} />
@@ -215,12 +244,17 @@ const CalendarItem = memo(
         );
       }
 
+      const pdfKey = `${activePdfUri}-${Math.round(pdfCardDimensions.width)}x${Math.round(pdfCardDimensions.height)}`;
+
       return (
         <View style={containerStyle}>
           <View
             style={[
               styles.cardFrame,
-              { width: maxWidth, height: maxHeight },
+              {
+                width: pdfCardDimensions.width,
+                height: pdfCardDimensions.height,
+              },
             ]}
           >
             {loading && (
@@ -236,7 +270,7 @@ const CalendarItem = memo(
               }}
             >
               <Pdf
-                key={activePdfUri}
+                key={pdfKey}
                 source={pdfSource}
                 page={1}
                 singlePage={false}
