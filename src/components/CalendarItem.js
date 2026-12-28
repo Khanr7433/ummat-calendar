@@ -173,13 +173,16 @@ const CalendarItem = memo(
       [width],
     );
 
+    const pdfInnerWidth = Math.max(maxWidth - 2, 1);
+    const pdfInnerHeight = Math.max(maxHeight - 2, 1);
+
     const pdfStyle = useMemo(
       () => ({
-        width: maxWidth,
-        height: maxHeight,
-        backgroundColor: COLORS.background,
+        width: pdfInnerWidth,
+        height: pdfInnerHeight,
+        backgroundColor: COLORS.surface,
       }),
-      [maxWidth, maxHeight],
+      [pdfInnerWidth, pdfInnerHeight],
     );
 
     const finalDimensions = useMemo(() => {
@@ -217,7 +220,6 @@ const CalendarItem = memo(
           <View
             style={[
               styles.cardFrame,
-              styles.pdfCardFrame,
               { width: maxWidth, height: maxHeight },
             ]}
           >
@@ -228,8 +230,8 @@ const CalendarItem = memo(
             )}
             <Animated.View
               style={{
-                width: maxWidth,
-                height: maxHeight,
+                width: pdfInnerWidth,
+                height: pdfInnerHeight,
                 opacity: fadeAnim,
               }}
             >
@@ -341,10 +343,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     overflow: "hidden",
-  },
-  pdfCardFrame: {
-    borderWidth: 0,
-    backgroundColor: "transparent",
   },
   loaderOverlay: {
     ...StyleSheet.absoluteFillObject,
