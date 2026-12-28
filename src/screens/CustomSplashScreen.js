@@ -12,7 +12,7 @@ SplashScreen.preventAutoHideAsync({
   duration: 50,
 });
 
-const SPLASH_DURATION_MS = 1000;
+const SPLASH_DURATION_MS = 400;
 
 export default function CustomSplashScreen({ onFinish }) {
   const { isVeryShort } = useScreenDimensions();
@@ -142,10 +142,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: LAYOUT.spacing.l,
-  },
-  splashImage: {
-    width: 78,
-    height: 78,
   },
   textBlock: {
     alignItems: "center",
