@@ -114,7 +114,17 @@ class CalendarManifestService {
       );
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      return validateManifest(parsed) ? parsed : null;
+      if (!validateManifest(parsed)) return null;
+
+      // Ignore a stale cache if the bundled manifest is newer
+      const bundled = getBundledManifest();
+      const cachedTime = parsed.updatedAt ? Date.parse(parsed.updatedAt) : 0;
+      const bundledTime = bundled.updatedAt ? Date.parse(bundled.updatedAt) : 0;
+      if (bundledTime > cachedTime) {
+        return null;
+      }
+
+      return parsed;
     } catch (error) {
       console.warn("Error reading cached calendar manifest:", error);
       return null;
