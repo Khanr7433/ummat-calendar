@@ -5,7 +5,7 @@ export const APP_CONFIG = {
   CALENDAR_MANIFEST_URL:
     "https://raw.githubusercontent.com/Khanr7433/ummat-calendar/main/calendar-manifest.json",
   CALENDAR_MANIFEST_CACHE_KEY: "calendar_manifest_v1",
-  CALENDAR_MANIFEST_TIMEOUT_MS: 5000,
+  CALENDAR_MANIFEST_TIMEOUT_MS: 15000,
 
   // Storage Keys
   SHARED_PREFS_NAME: "react-native",

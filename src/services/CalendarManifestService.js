@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
 import bundledCalendarData from "../data/calendarData";
+import bundledManifest from "../../calendar-manifest.json";
 
 const BUNDLED_YEAR = "2026";
 
@@ -47,13 +48,16 @@ export const validateManifest = (payload) => {
   return true;
 };
 
-export const getBundledManifest = () => ({
-  schemaVersion: 1,
-  updatedAt: null,
-  years: {
-    [BUNDLED_YEAR]: bundledCalendarData,
-  },
-});
+export const getBundledManifest = () =>
+  validateManifest(bundledManifest)
+    ? bundledManifest
+    : {
+        schemaVersion: 1,
+        updatedAt: null,
+        years: {
+          [BUNDLED_YEAR]: bundledCalendarData,
+        },
+      };
 
 export const resolveActiveCalendar = (
   manifest,
@@ -99,6 +103,10 @@ export const resolveActiveCalendar = (
 };
 
 class CalendarManifestService {
+  constructor() {
+    this._inFlightFetch = null;
+  }
+
   async loadCachedManifest() {
     try {
       const raw = await AsyncStorage.getItem(
@@ -128,33 +136,42 @@ class CalendarManifestService {
   }
 
   async fetchRemoteManifest() {
+    if (this._inFlightFetch) {
+      return this._inFlightFetch;
+    }
+
     const url = APP_CONFIG.CALENDAR_MANIFEST_URL;
     if (!url || !isHttpsUrl(url)) {
       return null;
     }
 
-    const controller = new AbortController();
-    const timeoutMs = APP_CONFIG.CALENDAR_MANIFEST_TIMEOUT_MS || 5000;
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    this._inFlightFetch = (async () => {
+      const controller = new AbortController();
+      const timeoutMs = APP_CONFIG.CALENDAR_MANIFEST_TIMEOUT_MS || 15000;
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) return null;
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) return null;
 
-      const payload = await response.json();
-      if (!validateManifest(payload)) {
-        console.warn("Ignoring invalid remote calendar manifest payload");
+        const payload = await response.json();
+        if (!validateManifest(payload)) {
+          console.warn("Ignoring invalid remote calendar manifest payload");
+          return null;
+        }
+
+        await this.saveCachedManifest(payload);
+        return payload;
+      } catch (error) {
+        console.warn("Error fetching remote calendar manifest:", error);
         return null;
+      } finally {
+        clearTimeout(timeoutId);
+        this._inFlightFetch = null;
       }
+    })();
 
-      await this.saveCachedManifest(payload);
-      return payload;
-    } catch (error) {
-      console.warn("Error fetching remote calendar manifest:", error);
-      return null;
-    } finally {
-      clearTimeout(timeoutId);
-    }
+    return this._inFlightFetch;
   }
 
   validateManifest(payload) {
