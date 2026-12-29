@@ -37,15 +37,19 @@ const MonthSelectorModal = ({
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => false,
+      onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) =>
         gestureState.dy > 6 && gestureState.dy > Math.abs(gestureState.dx),
+      onMoveShouldSetPanResponderCapture: (_, gestureState) =>
+        gestureState.dy > 6 && gestureState.dy > Math.abs(gestureState.dx),
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, gestureState) => {
         if (gestureState.dy > 0) {
           sheetTranslateY.setValue(gestureState.dy);
         }
       },
       onPanResponderRelease: (_, gestureState) => {
-        if (gestureState.dy > 60 || gestureState.vy > 0.8) {
+        if (gestureState.dy > 45 || gestureState.vy > 0.5) {
           Animated.parallel([
             Animated.timing(backdropOpacity, {
               toValue: 0,
@@ -53,7 +57,7 @@ const MonthSelectorModal = ({
               useNativeDriver: true,
             }),
             Animated.timing(sheetTranslateY, {
-              toValue: 320,
+              toValue: 420,
               duration: LAYOUT.motion.fast,
               useNativeDriver: true,
             }),
@@ -111,6 +115,7 @@ const MonthSelectorModal = ({
         </TouchableWithoutFeedback>
 
         <Animated.View
+          {...panResponder.panHandlers}
           style={[
             styles.sheet,
             isTablet && {
@@ -121,7 +126,7 @@ const MonthSelectorModal = ({
             { transform: [{ translateY: sheetTranslateY }] },
           ]}
         >
-          <View {...panResponder.panHandlers}>
+          <View>
             <View style={styles.handle} />
 
             <View style={styles.header}>
