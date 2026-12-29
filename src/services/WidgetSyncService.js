@@ -15,18 +15,28 @@ import { APP_CONFIG } from "../constants/Config";
 class WidgetSyncService {
   constructor() {
     this.lastSyncTime = 0;
+    /** @type {string | null} */
+    this.lastSyncedLocalDate = null;
     this.MIN_SYNC_INTERVAL = 10000; // 10 seconds
   }
 
   async sync(force = false) {
     try {
       const nowTime = Date.now();
-      if (!force && nowTime - this.lastSyncTime < this.MIN_SYNC_INTERVAL) {
+      const now = new Date();
+      const localDateKey = `${now.getFullYear()}-${String(
+        now.getMonth() + 1,
+      ).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const dateChanged = this.lastSyncedLocalDate !== localDateKey;
+
+      if (
+        !force &&
+        !dateChanged &&
+        nowTime - this.lastSyncTime < this.MIN_SYNC_INTERVAL
+      ) {
         if (__DEV__) console.log("Skipping Widget Sync (Throttled)");
         return;
       }
-
-      const now = new Date();
 
       // 1. Calculate Top Date (Gregorian Urdu)
       const dayNameEng = now.toLocaleDateString("en-US", { weekday: "long" });
@@ -61,6 +71,7 @@ class WidgetSyncService {
       );
 
       this.lastSyncTime = Date.now();
+      this.lastSyncedLocalDate = localDateKey;
       if (__DEV__) console.log("Widget Data Synced:", topDateText, hijriDateText);
 
       // 4. Force Widget Update
