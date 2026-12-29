@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import {
   Modal,
   View,
@@ -32,7 +32,28 @@ const MonthSelectorModal = ({
   const sheetTranslateY = useRef(new Animated.Value(280)).current;
 
   const onCloseRef = useRef(onClose);
+  const isClosingRef = useRef(false);
   onCloseRef.current = onClose;
+
+  const dismissWithAnimation = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(sheetTranslateY, {
+        toValue: 480,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      isClosingRef.current = false;
+      onCloseRef.current();
+    });
+  }, [backdropOpacity, sheetTranslateY]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -46,18 +67,7 @@ const MonthSelectorModal = ({
       },
       onPanResponderRelease: (_, gestureState) => {
         if (gestureState.dy > 40 || gestureState.vy > 0.4) {
-          Animated.parallel([
-            Animated.timing(backdropOpacity, {
-              toValue: 0,
-              duration: LAYOUT.motion.fast,
-              useNativeDriver: true,
-            }),
-            Animated.timing(sheetTranslateY, {
-              toValue: 480,
-              duration: LAYOUT.motion.fast,
-              useNativeDriver: true,
-            }),
-          ]).start(() => onCloseRef.current());
+          dismissWithAnimation();
         } else {
           Animated.spring(sheetTranslateY, {
             toValue: 0,
@@ -72,6 +82,7 @@ const MonthSelectorModal = ({
 
   useEffect(() => {
     if (visible) {
+      isClosingRef.current = false;
       backdropOpacity.setValue(0);
       sheetTranslateY.setValue(280);
       Animated.parallel([
@@ -95,7 +106,7 @@ const MonthSelectorModal = ({
       animationType="none"
       transparent={true}
       visible={visible}
-      onRequestClose={onClose}
+      onRequestClose={dismissWithAnimation}
     >
       <View style={styles.overlay}>
         <Animated.View
@@ -103,7 +114,7 @@ const MonthSelectorModal = ({
           style={[styles.backdrop, { opacity: backdropOpacity }]}
         />
         <TouchableWithoutFeedback
-          onPress={onClose}
+          onPress={dismissWithAnimation}
           accessibilityRole="button"
           accessibilityLabel="Close month selector"
         >
@@ -138,7 +149,7 @@ const MonthSelectorModal = ({
             </View>
             <PressableScale
               style={styles.closeButton}
-              onPress={onClose}
+              onPress={dismissWithAnimation}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Close month selector"
