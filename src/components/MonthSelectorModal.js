@@ -36,12 +36,8 @@ const MonthSelectorModal = ({
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onStartShouldSetPanResponderCapture: () => false,
-      onMoveShouldSetPanResponder: (_, gestureState) =>
-        gestureState.dy > 6 && gestureState.dy > Math.abs(gestureState.dx),
-      onMoveShouldSetPanResponderCapture: (_, gestureState) =>
-        gestureState.dy > 6 && gestureState.dy > Math.abs(gestureState.dx),
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gestureState) => gestureState.dy > 4,
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, gestureState) => {
         if (gestureState.dy > 0) {
@@ -49,7 +45,7 @@ const MonthSelectorModal = ({
         }
       },
       onPanResponderRelease: (_, gestureState) => {
-        if (gestureState.dy > 45 || gestureState.vy > 0.5) {
+        if (gestureState.dy > 40 || gestureState.vy > 0.4) {
           Animated.parallel([
             Animated.timing(backdropOpacity, {
               toValue: 0,
@@ -57,7 +53,7 @@ const MonthSelectorModal = ({
               useNativeDriver: true,
             }),
             Animated.timing(sheetTranslateY, {
-              toValue: 420,
+              toValue: 480,
               duration: LAYOUT.motion.fast,
               useNativeDriver: true,
             }),
@@ -115,7 +111,6 @@ const MonthSelectorModal = ({
         </TouchableWithoutFeedback>
 
         <Animated.View
-          {...panResponder.panHandlers}
           style={[
             styles.sheet,
             isTablet && {
@@ -126,26 +121,30 @@ const MonthSelectorModal = ({
             { transform: [{ translateY: sheetTranslateY }] },
           ]}
         >
-          <View>
+          <View collapsable={false} {...panResponder.panHandlers}>
             <View style={styles.handle} />
+          </View>
 
-            <View style={styles.header}>
-              <View>
-                <Text style={styles.title}>Jump to Month</Text>
-                <Text style={styles.subtitle}>
-                  {selectedYear ? `${selectedYear} calendar` : "Select a month"}
-                </Text>
-              </View>
-              <PressableScale
-                style={styles.closeButton}
-                onPress={onClose}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Close month selector"
-              >
-                <Ionicons name="close" size={18} color={COLORS.textSecondary} />
-              </PressableScale>
+          <View style={styles.header}>
+            <View
+              style={styles.headerDragArea}
+              collapsable={false}
+              {...panResponder.panHandlers}
+            >
+              <Text style={styles.title}>Jump to Month</Text>
+              <Text style={styles.subtitle}>
+                {selectedYear ? `${selectedYear} calendar` : "Select a month"}
+              </Text>
             </View>
+            <PressableScale
+              style={styles.closeButton}
+              onPress={onClose}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Close month selector"
+            >
+              <Ionicons name="close" size={18} color={COLORS.textSecondary} />
+            </PressableScale>
           </View>
 
           {availableYears.length > 1 && onSelectYear && (
@@ -256,6 +255,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: LAYOUT.spacing.sm,
+  },
+  headerDragArea: {
+    flex: 1,
+    paddingVertical: 2,
   },
   title: {
     ...TYPOGRAPHY.h2,
