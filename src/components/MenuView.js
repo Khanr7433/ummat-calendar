@@ -1,11 +1,12 @@
 import React from "react";
-import { View, Text, StyleSheet, Image, Linking, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Image, ScrollView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
+import { openSafeUrl } from "../utils/linkingUtils";
 import PressableScale from "./ui/PressableScale";
 
 export default function MenuView({ onAboutPress, onPrivacyPress }) {
@@ -50,7 +51,9 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
     },
   ];
 
-  const handleLink = (url) => Linking.openURL(url);
+  const handleLink = (url) => {
+    void openSafeUrl(url);
+  };
   const version =
     Constants.expoConfig?.version ?? Constants.manifest?.version ?? "1.0.0";
 

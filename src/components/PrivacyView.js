@@ -1,9 +1,10 @@
 import React from "react";
-import { View, Text, ScrollView, StyleSheet, Linking } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { TYPOGRAPHY } from "../constants/typography";
 import { COLORS } from "../constants/colors";
 import { LAYOUT } from "../constants/layout";
 import { useScreenDimensions } from "../hooks/useScreenDimensions";
+import { openSafeUrl } from "../utils/linkingUtils";
 import PressableScale from "./ui/PressableScale";
 
 export default function PrivacyView() {
@@ -67,7 +68,7 @@ export default function PrivacyView() {
         </Text>
         <PressableScale
           style={styles.emailPill}
-          onPress={() => Linking.openURL("mailto:baitululoompune@gmail.com")}
+          onPress={() => void openSafeUrl("mailto:baitululoompune@gmail.com")}
           accessibilityRole="link"
           accessibilityLabel="Email baitululoompune@gmail.com"
         >
