@@ -309,6 +309,7 @@ const CalendarItem = memo(
             {loading && (
               <View style={styles.loaderOverlay}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.loadingCaption}>Loading page...</Text>
               </View>
             )}
             <Animated.View
@@ -388,6 +389,7 @@ const CalendarItem = memo(
             {loading && (
               <View style={styles.loaderOverlay}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.loadingCaption}>Loading page...</Text>
               </View>
             )}
             <Animated.View
@@ -448,6 +450,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.surfaceAlt,
+  },
+  loadingCaption: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.textTertiary,
+    marginTop: 8,
   },
   image: {
     width: "100%",
