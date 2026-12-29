@@ -114,6 +114,19 @@ export const TYPOGRAPHY = {
     textTransform: "uppercase",
     color: COLORS.textTertiary,
   },
+  chip: {
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 16,
+    color: COLORS.textSecondary,
+  },
+  compactTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 17,
+    letterSpacing: -0.15,
+    color: COLORS.textPrimary,
+  },
   tabular: {
     fontVariant: ["tabular-nums"],
   },
