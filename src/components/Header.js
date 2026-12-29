@@ -26,7 +26,7 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
           <PressableScale
             style={[styles.selectorPill, isCompact && styles.pillCompact]}
             onPress={openMonthSelector}
-            hitSlop={6}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             accessibilityRole="button"
             accessibilityLabel={`Select month, currently ${monthName || "none"}`}
           >
@@ -75,7 +75,7 @@ function Header({ monthName, hasBackImage, topInset, onPressDate }) {
                 showBack && styles.flipPillActive,
               ]}
               onPress={toggleFlip}
-              hitSlop={6}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               accessibilityRole="button"
               accessibilityLabel={
                 showBack

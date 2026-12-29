@@ -39,6 +39,10 @@ export default function PressableScale({
     <AnimatedPressable
       {...props}
       disabled={disabled}
+      accessibilityState={{
+        ...(props.accessibilityState || {}),
+        disabled,
+      }}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={[
