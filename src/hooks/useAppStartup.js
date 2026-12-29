@@ -42,6 +42,8 @@ export function useAppStartup({
   }, [applyManifest]);
 
   useEffect(() => {
+    void WidgetSyncService.sync();
+
     const loadData = async () => {
       const [, dateData, cachedManifest] = await Promise.all([
         loadDailyNotificationSettings(),
@@ -56,7 +58,6 @@ export function useAppStartup({
         applyManifest(cachedManifest);
       }
 
-      void WidgetSyncService.sync();
       void refreshRemoteManifest();
     };
 
@@ -84,6 +85,7 @@ export function useAppStartup({
     const subscription = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
         refreshCurrentCalendar();
+        void WidgetSyncService.sync();
       }
     });
 
