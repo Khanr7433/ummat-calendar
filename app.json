@@ -71,6 +71,7 @@
         }
       ],
       "./plugins/withAndroidPrimaryColor",
+      "./plugins/withAndroidHardening",
       "expo-audio",
       "expo-asset",
       "expo-font",
