@@ -4,21 +4,47 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { APP_CONFIG } from "../constants/Config";
 import bundledManifest from "../../calendar-manifest.json";
 
-/** @param {unknown} value */
+/** @typedef {import("../types/calendar").CalendarManifest} CalendarManifest */
+/** @typedef {import("../types/calendar").CalendarMedia} CalendarMedia */
+/** @typedef {import("../types/calendar").CalendarResolution} CalendarResolution */
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+const isRecord = (value) => value !== null && typeof value === "object";
+
+/**
+ * @param {unknown} value
+ * @returns {value is string}
+ */
 const isHttpsUrl = (value) =>
   typeof value === "string" && value.startsWith("https://");
 
-/** @param {any} media */
+/**
+ * @param {unknown} media
+ * @returns {media is CalendarMedia}
+ */
 const isValidMedia = (media) =>
-  media != null && media.uri != null ? isHttpsUrl(media.uri) : false;
+  isRecord(media) && media.uri != null && isHttpsUrl(media.uri);
 
-/** @param {any} media */
-const isValidOptionalMedia = (media) =>
-  media == null || media.uri == null || isHttpsUrl(media.uri);
+/**
+ * @param {unknown} media
+ * @returns {boolean}
+ */
+const isValidOptionalMedia = (media) => {
+  if (media == null || typeof media !== "object" || !("uri" in media)) {
+    return true;
+  }
+  return media.uri == null || isHttpsUrl(media.uri);
+};
 
-/** @param {any} entry */
+/**
+ * @param {unknown} entry
+ * @returns {entry is import("../types/calendar").CalendarMonthEntry}
+ */
 const isValidMonthEntry = (entry) => {
-  if (!entry || typeof entry !== "object") return false;
+  if (!isRecord(entry)) return false;
   if (typeof entry.id !== "number" || !Number.isFinite(entry.id)) return false;
   if (typeof entry.monthName !== "string" || entry.monthName.trim().length === 0)
     return false;
@@ -33,11 +59,14 @@ const isValidMonthEntry = (entry) => {
   return true;
 };
 
-/** @param {any} payload */
+/**
+ * @param {unknown} payload
+ * @returns {payload is CalendarManifest}
+ */
 export const validateManifest = (payload) => {
-  if (!payload || typeof payload !== "object") return false;
+  if (!isRecord(payload)) return false;
   if (payload.schemaVersion !== 1) return false;
-  if (!payload.years || typeof payload.years !== "object") return false;
+  if (!isRecord(payload.years)) return false;
 
   const yearKeys = Object.keys(payload.years);
   if (yearKeys.length === 0) return false;
@@ -52,11 +81,14 @@ export const validateManifest = (payload) => {
   return true;
 };
 
-export const getBundledManifest = () => bundledManifest;
+/** @returns {CalendarManifest} */
+export const getBundledManifest = () =>
+  /** @type {CalendarManifest} */ (bundledManifest);
 
 /**
- * @param {any} manifest
+ * @param {unknown} manifest
  * @param {number} [targetYear]
+ * @returns {CalendarResolution}
  */
 export const resolveActiveCalendar = (
   manifest,
@@ -103,6 +135,7 @@ export const resolveActiveCalendar = (
 
 class CalendarManifestService {
   constructor() {
+    /** @type {Promise<CalendarManifest | null> | null} */
     this._inFlightFetch = null;
   }
 
@@ -112,13 +145,17 @@ class CalendarManifestService {
         APP_CONFIG.CALENDAR_MANIFEST_CACHE_KEY,
       );
       if (!raw) return null;
-      const parsed = JSON.parse(raw);
+      const parsed = /** @type {unknown} */ (JSON.parse(raw));
       if (!validateManifest(parsed)) return null;
 
       // Ignore a stale cache if the bundled manifest is newer
       const bundled = getBundledManifest();
-      const cachedTime = parsed.updatedAt ? Date.parse(parsed.updatedAt) : 0;
-      const bundledTime = bundled.updatedAt ? Date.parse(bundled.updatedAt) : 0;
+      const cachedTime = parsed.updatedAt
+        ? Date.parse(String(parsed.updatedAt))
+        : 0;
+      const bundledTime = bundled.updatedAt
+        ? Date.parse(String(bundled.updatedAt))
+        : 0;
       if (bundledTime > cachedTime) {
         return null;
       }
@@ -130,7 +167,7 @@ class CalendarManifestService {
     }
   }
 
-  /** @param {any} manifest */
+  /** @param {unknown} manifest */
   async saveCachedManifest(manifest) {
     try {
       if (!validateManifest(manifest)) return false;
@@ -164,7 +201,7 @@ class CalendarManifestService {
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) return null;
 
-        const payload = await response.json();
+        const payload = /** @type {unknown} */ (await response.json());
         if (!validateManifest(payload)) {
           console.warn("Ignoring invalid remote calendar manifest payload");
           return null;
@@ -184,18 +221,23 @@ class CalendarManifestService {
     return this._inFlightFetch;
   }
 
-  /** @param {any} payload */
+  /**
+   * @param {unknown} payload
+   * @returns {payload is CalendarManifest}
+   */
   validateManifest(payload) {
     return validateManifest(payload);
   }
 
+  /** @returns {CalendarManifest} */
   getBundledManifest() {
     return getBundledManifest();
   }
 
   /**
-   * @param {any} manifest
+   * @param {unknown} manifest
    * @param {number} [targetYear]
+   * @returns {CalendarResolution}
    */
   resolveActiveCalendar(manifest, targetYear = new Date().getFullYear()) {
     return resolveActiveCalendar(manifest, targetYear);

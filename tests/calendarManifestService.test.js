@@ -22,6 +22,12 @@ describe("CalendarManifestService", () => {
     jest.clearAllMocks();
   });
 
+  test("bundled manifest conforms to the version 1 runtime contract", () => {
+    expect(validateManifest(CalendarManifestService.getBundledManifest())).toBe(
+      true,
+    );
+  });
+
   test("validates image-only, PDF-only, and mixed HTTPS manifests", () => {
     expect(validateManifest({ schemaVersion: 1, years: { 2026: makeMonths() } })).toBe(true);
     expect(
@@ -35,9 +41,48 @@ describe("CalendarManifestService", () => {
         },
       }),
     ).toBe(true);
+
+    expect(
+      validateManifest({
+        schemaVersion: 1,
+        years: {
+          2028: makeMonths((id) =>
+            id % 2 === 0
+              ? {
+                  frontPdf: { uri: `https://example.com/${id}.pdf` },
+                  backImage: { uri: `https://example.com/${id}.jpg` },
+                }
+              : {
+                  frontImage: { uri: `https://example.com/${id}.jpg` },
+                  backPdf: { uri: `https://example.com/${id}.pdf` },
+                },
+          ),
+        },
+      }),
+    ).toBe(true);
   });
 
-  test("rejects insecure http:// PDF URLs and empty URIs", () => {
+  test("preserves permissive handling of optional media with no URI", () => {
+    expect(
+      validateManifest({
+        schemaVersion: 1,
+        years: {
+          2027: makeMonths(() => ({
+            frontImage: { uri: "https://example.com/front.jpg" },
+            backImage: null,
+            backPdf: {},
+          })),
+        },
+      }),
+    ).toBe(true);
+  });
+
+  test("rejects malformed manifests, insecure URLs, and empty required URIs", () => {
+    expect(validateManifest(null)).toBe(false);
+    expect(validateManifest({ schemaVersion: 1, years: { 2027: [] } })).toBe(
+      false,
+    );
+
     expect(
       validateManifest({
         schemaVersion: 1,
@@ -55,6 +100,18 @@ describe("CalendarManifestService", () => {
         years: {
           2027: makeMonths(() => ({
             frontPdf: { uri: "" },
+          })),
+        },
+      }),
+    ).toBe(false);
+
+    expect(
+      validateManifest({
+        schemaVersion: 1,
+        years: {
+          2027: makeMonths(() => ({
+            frontImage: { uri: "https://example.com/front.jpg" },
+            backPdf: { uri: "http://example.com/back.pdf" },
           })),
         },
       }),

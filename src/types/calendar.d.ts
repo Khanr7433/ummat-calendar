@@ -2,13 +2,21 @@ export type CalendarMedia = {
   uri: string;
 };
 
+export type CalendarJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | CalendarJsonValue[]
+  | { [key: string]: CalendarJsonValue };
+
 export type CalendarMonthEntry = {
   id: number;
   monthName: string;
-  frontImage?: CalendarMedia;
-  backImage?: CalendarMedia;
-  frontPdf?: CalendarMedia;
-  backPdf?: CalendarMedia;
+  frontImage?: CalendarJsonValue;
+  backImage?: CalendarJsonValue;
+  frontPdf?: CalendarJsonValue;
+  backPdf?: CalendarJsonValue;
 };
 
 export type CalendarManifest = {
