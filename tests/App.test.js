@@ -66,6 +66,14 @@ import { checkAppUpdate } from "../src/services/InAppUpdate";
 
 const flushStartup = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+function createDeferred() {
+  let resolve;
+  const promise = new Promise((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}
+
 describe("App startup orchestration", () => {
   let renderer;
 
@@ -102,6 +110,40 @@ describe("App startup orchestration", () => {
 
     expect(events).toEqual(["reminders", "daily"]);
     expect(registerBackgroundSync).toHaveBeenCalledTimes(1);
+    expect(checkAppUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  test("registers background sync independently and delays update checks until notifications finish", async () => {
+    const reminderReschedule = createDeferred();
+    const dailyRefresh = createDeferred();
+    ReminderService.rescheduleAllReminders.mockReturnValue(
+      reminderReschedule.promise,
+    );
+    DailyNotificationService.refresh.mockReturnValue(dailyRefresh.promise);
+
+    await act(async () => {
+      renderer = create(React.createElement(App));
+      await flushStartup();
+    });
+
+    expect(ReminderService.rescheduleAllReminders).toHaveBeenCalledTimes(1);
+    expect(registerBackgroundSync).toHaveBeenCalledTimes(1);
+    expect(DailyNotificationService.refresh).not.toHaveBeenCalled();
+    expect(checkAppUpdate).not.toHaveBeenCalled();
+
+    await act(async () => {
+      reminderReschedule.resolve(true);
+      await flushStartup();
+    });
+
+    expect(DailyNotificationService.refresh).toHaveBeenCalledTimes(1);
+    expect(checkAppUpdate).not.toHaveBeenCalled();
+
+    await act(async () => {
+      dailyRefresh.resolve(undefined);
+      await flushStartup();
+    });
+
     expect(checkAppUpdate).toHaveBeenCalledTimes(1);
   });
 });
