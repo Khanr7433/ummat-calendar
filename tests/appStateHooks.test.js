@@ -115,6 +115,26 @@ describe("app state hooks", () => {
     expect(mountedHook.result.calendarStatus).toBe("current");
   });
 
+  test("hides previous years when current or next year is available", () => {
+    const previousYear = currentYear - 1;
+    const nextYear = currentYear + 1;
+    jest
+      .spyOn(CalendarManifestService, "getBundledManifest")
+      .mockReturnValue(createManifest([previousYear, currentYear, nextYear]));
+
+    mountedHook = mountHook(useCalendarState);
+    expect(mountedHook.result.availableYears).toEqual([
+      String(currentYear),
+      String(nextYear),
+    ]);
+
+    // When only previousYear exists, keep it as a safe fallback
+    act(() => {
+      mountedHook.result.applyManifest(createManifest([previousYear]));
+    });
+    expect(mountedHook.result.availableYears).toEqual([String(previousYear)]);
+  });
+
   test("loads notification preferences and merges partial updates", async () => {
     DailyNotificationService.isEnabled = false;
     DailyNotificationService.notificationTime = { hour: 9, minute: 15 };

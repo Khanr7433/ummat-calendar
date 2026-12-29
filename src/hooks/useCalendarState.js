@@ -44,11 +44,16 @@ export function useCalendarState() {
 
   calendarManifestRef.current = calendarManifest;
 
-  const availableYears = useMemo(
-    () =>
-      Object.keys(calendarManifest.years).sort((a, b) => Number(a) - Number(b)),
-    [calendarManifest],
-  );
+  const availableYears = useMemo(() => {
+    const allYears = Object.keys(calendarManifest.years).sort(
+      (a, b) => Number(a) - Number(b),
+    );
+    const currentAndFuture = allYears.filter((y) => Number(y) >= systemYear);
+    if (currentAndFuture.length > 0) {
+      return currentAndFuture;
+    }
+    return allYears.filter((y) => Number(y) === systemYear - 1);
+  }, [calendarManifest, systemYear]);
   const activeCalendarData = selectedYear
     ? calendarManifest.years[selectedYear] || []
     : [];
