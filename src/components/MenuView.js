@@ -243,7 +243,8 @@ const styles = StyleSheet.create({
     marginBottom: LAYOUT.spacing.l,
   },
   menuItem: {
-    height: 46,
+    minHeight: 46,
+    paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -291,7 +292,8 @@ const styles = StyleSheet.create({
   },
   socialCard: {
     width: "31.5%",
-    height: 66,
+    minHeight: 66,
+    paddingVertical: 10,
     borderRadius: LAYOUT.radius.md,
     backgroundColor: COLORS.surface,
     borderWidth: 1,

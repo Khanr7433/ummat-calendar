@@ -200,7 +200,8 @@ const styles = StyleSheet.create({
     marginBottom: LAYOUT.spacing.s,
   },
   header: {
-    height: 46,
+    minHeight: 46,
+    paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -239,7 +240,8 @@ const styles = StyleSheet.create({
     maxHeight: 220,
   },
   option: {
-    height: 40,
+    minHeight: 40,
+    paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: LAYOUT.spacing.sm,

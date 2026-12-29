@@ -42,7 +42,8 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    height: 32,
+    minHeight: 32,
+    paddingVertical: 5,
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",

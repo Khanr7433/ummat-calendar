@@ -78,7 +78,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   alertChip: {
-    height: LAYOUT.heights.chip,
+    minHeight: LAYOUT.heights.chip,
+    paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: LAYOUT.radius.sm,
     backgroundColor: COLORS.surfaceAlt,
