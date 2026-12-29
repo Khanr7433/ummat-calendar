@@ -21,7 +21,7 @@ export default function App() {
   useEffect(() => {
     const cleanupListener = ReminderService.initialize();
 
-    const init = async () => {
+    const setupNotifications = async () => {
       try {
         const currentMeta = JSON.stringify({
           version: Constants.expoConfig?.version ?? "0",
@@ -36,7 +36,10 @@ export default function App() {
         await ReminderService.rescheduleAllReminders();
       }
       await DailyNotificationService.refresh();
-      await registerBackgroundSync();
+    };
+
+    const init = async () => {
+      await Promise.all([setupNotifications(), registerBackgroundSync()]);
       checkAppUpdate();
     };
     init();
