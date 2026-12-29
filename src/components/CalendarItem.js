@@ -15,12 +15,16 @@ import { useScreenDimensions } from "../hooks/useScreenDimensions";
 import { COLORS } from "../constants/colors";
 import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
+import AppButton from "./ui/AppButton";
 import {
   getLocalPdfUri,
-  prefetchSinglePdf,
+  downloadPdfWithProgress,
+  unsubscribePdfProgress,
+  cancelPdfDownload,
 } from "../services/PdfPrefetchService";
 
 const PDF_RATIO_STORAGE_KEY = "@ummat_pdf_aspect_ratio";
+export const PDF_STALL_TIMEOUT_MS = 30000;
 
 // Shared across CalendarItem instances so all PDF pages hug the exact card ratio immediately
 let cachedPdfAspectRatio = null;
@@ -64,54 +68,30 @@ const CalendarItem = memo(
       : item?.frontImage?.uri || null;
 
     const [loading, setLoading] = useState(true);
+    const [downloadPercent, setDownloadPercent] = useState(null);
     const [failedPdfUri, setFailedPdfUri] = useState(null);
     const [failedImageUri, setFailedImageUri] = useState(null);
     const [aspectRatio, setAspectRatio] = useState(null);
     const [pdfAspectRatio, setPdfAspectRatio] = useState(cachedPdfAspectRatio);
     const [localPdfUri, setLocalPdfUri] = useState(null);
+    const [retryToken, setRetryToken] = useState(0);
 
     const fadeAnim = useRef(new Animated.Value(0)).current;
     const scaleAnim = useRef(new Animated.Value(0.985)).current;
+    const stallTimerRef = useRef(null);
+    const lastReceivedRef = useRef(-1);
 
     const pdfFailed = Boolean(activePdfUri) && failedPdfUri === activePdfUri;
     const imageFailed =
       Boolean(activeImageUri) && failedImageUri === activeImageUri;
     const usePdf = Boolean(activePdfUri) && !pdfFailed;
 
-    // Resolve persistent local file:// copy when available for instant zero-network loads
-    useEffect(() => {
-      let cancelled = false;
-      if (!activePdfUri) {
-        setLocalPdfUri(null);
-        return;
+    const clearStallTimer = useCallback(() => {
+      if (stallTimerRef.current) {
+        clearTimeout(stallTimerRef.current);
+        stallTimerRef.current = null;
       }
-
-      getLocalPdfUri(activePdfUri).then((cachedUri) => {
-        if (cancelled) return;
-        if (cachedUri) {
-          setLocalPdfUri(cachedUri);
-        } else {
-          setLocalPdfUri(null);
-          void prefetchSinglePdf(activePdfUri);
-        }
-      });
-
-      return () => {
-        cancelled = true;
-      };
-    }, [activePdfUri]);
-
-    const pdfSource = useMemo(() => {
-      if (!activePdfUri) return null;
-      if (localPdfUri) {
-        return { uri: localPdfUri, cache: false };
-      }
-      return { uri: activePdfUri, cache: true };
-    }, [activePdfUri, localPdfUri]);
-    const imageSource = useMemo(
-      () => (activeImageUri ? { uri: activeImageUri } : null),
-      [activeImageUri],
-    );
+    }, []);
 
     const reveal = useCallback(() => {
       Animated.parallel([
@@ -129,6 +109,121 @@ const CalendarItem = memo(
       ]).start();
     }, [fadeAnim, scaleAnim]);
 
+    // Single unified download path for active PDFs:
+    // check local disk cache first, otherwise download once via PdfPrefetchService with
+    // live byte progress and an activity-based 30s stall timeout.
+    useEffect(() => {
+      if (!usePdf || !activePdfUri) {
+        clearStallTimer();
+        setLocalPdfUri(null);
+        setDownloadPercent(null);
+        return;
+      }
+
+      if (!isActive) {
+        clearStallTimer();
+        setLoading(true);
+        setDownloadPercent(null);
+        return;
+      }
+
+      let cancelled = false;
+      setLoading(true);
+      setDownloadPercent(null);
+      setLocalPdfUri(null);
+      setIsScrollEnabled(true);
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.985);
+      lastReceivedRef.current = -1;
+
+      const armStallTimer = () => {
+        clearStallTimer();
+        stallTimerRef.current = setTimeout(() => {
+          if (cancelled) return;
+          cancelPdfDownload(activePdfUri);
+          setLoading(false);
+          setDownloadPercent(null);
+          setFailedPdfUri(activePdfUri);
+          if (!activeImageUri) {
+            fadeAnim.setValue(1);
+            scaleAnim.setValue(1);
+          }
+        }, PDF_STALL_TIMEOUT_MS);
+      };
+
+      const handleProgress = (event) => {
+        if (cancelled) return;
+        const received = Number(event?.received);
+        if (Number.isFinite(received) && received > lastReceivedRef.current) {
+          lastReceivedRef.current = received;
+          armStallTimer();
+        }
+        const pct =
+          typeof event?.percent === "number" && Number.isFinite(event.percent)
+            ? event.percent
+            : null;
+        setDownloadPercent((prev) => (prev === pct ? prev : pct));
+      };
+
+      (async () => {
+        const cachedUri = await getLocalPdfUri(activePdfUri);
+        if (cancelled) return;
+        if (cachedUri) {
+          clearStallTimer();
+          setDownloadPercent(null);
+          setLocalPdfUri(cachedUri);
+          return;
+        }
+
+        armStallTimer();
+        const resolvedUri = await downloadPdfWithProgress(
+          activePdfUri,
+          handleProgress,
+          { priority: true },
+        );
+        if (cancelled) return;
+
+        clearStallTimer();
+        if (resolvedUri) {
+          setLocalPdfUri(resolvedUri);
+        } else {
+          setLoading(false);
+          setDownloadPercent(null);
+          setFailedPdfUri(activePdfUri);
+          if (!activeImageUri) {
+            fadeAnim.setValue(1);
+            scaleAnim.setValue(1);
+          }
+        }
+      })();
+
+      return () => {
+        cancelled = true;
+        clearStallTimer();
+        unsubscribePdfProgress(activePdfUri, handleProgress);
+      };
+    }, [
+      activePdfUri,
+      activeImageUri,
+      usePdf,
+      isActive,
+      retryToken,
+      fadeAnim,
+      scaleAnim,
+      setIsScrollEnabled,
+      clearStallTimer,
+    ]);
+
+    const pdfSource = useMemo(() => {
+      if (!localPdfUri) return null;
+      return { uri: localPdfUri, cache: false };
+    }, [localPdfUri]);
+
+    const imageSource = useMemo(
+      () => (activeImageUri ? { uri: activeImageUri } : null),
+      [activeImageUri],
+    );
+
     // Reset image loading strictly when the image URL changes (never on swipe/isActive)
     useEffect(() => {
       if (usePdf || !activeImageUri) return;
@@ -136,40 +231,35 @@ const CalendarItem = memo(
       setIsScrollEnabled(true);
       fadeAnim.setValue(0);
       scaleAnim.setValue(0.985);
-    }, [activeImageUri, usePdf, fadeAnim, scaleAnim, setIsScrollEnabled]);
+    }, [activeImageUri, usePdf, retryToken, fadeAnim, scaleAnim, setIsScrollEnabled]);
 
-    // Reset PDF loading when the active PDF URL changes or when this card becomes active
-    // (because <Pdf> unmounts while inactive to avoid concurrent libpdfium crashes)
+    // Safety net for image fallback loads so a stalled image never spins forever
     useEffect(() => {
-      if (!usePdf) return;
-      if (!isActive) {
-        setLoading(true);
-        return;
-      }
-      setLoading(true);
-      setIsScrollEnabled(true);
-      fadeAnim.setValue(0);
-      scaleAnim.setValue(0.985);
-    }, [activePdfUri, usePdf, isActive, fadeAnim, scaleAnim, setIsScrollEnabled]);
-
-    // Safety net so a stalled network response never leaves an infinite spinner
-    useEffect(() => {
-      if (!loading) return;
-      if (usePdf && !isActive) return;
+      if (usePdf || !loading || !activeImageUri) return;
 
       const timer = setTimeout(() => {
         setLoading(false);
-        if (usePdf && activePdfUri) {
-          setFailedPdfUri(activePdfUri);
-        } else if (!usePdf && activeImageUri) {
-          setFailedImageUri(activeImageUri);
-        }
+        setFailedImageUri(activeImageUri);
         fadeAnim.setValue(1);
         scaleAnim.setValue(1);
-      }, 25000);
+      }, PDF_STALL_TIMEOUT_MS);
 
       return () => clearTimeout(timer);
-    }, [loading, usePdf, isActive, activePdfUri, activeImageUri, fadeAnim, scaleAnim]);
+    }, [usePdf, loading, activeImageUri, fadeAnim, scaleAnim]);
+
+    const handleRetry = useCallback(() => {
+      if (activePdfUri) {
+        cancelPdfDownload(activePdfUri);
+      }
+      setFailedPdfUri(null);
+      setFailedImageUri(null);
+      setLocalPdfUri(null);
+      setDownloadPercent(null);
+      setLoading(true);
+      fadeAnim.setValue(0);
+      scaleAnim.setValue(0.985);
+      setRetryToken((prev) => prev + 1);
+    }, [activePdfUri, fadeAnim, scaleAnim]);
 
     const handleImageLoad = useCallback(
       (e) => {
@@ -196,7 +286,9 @@ const CalendarItem = memo(
 
     const handlePdfLoad = useCallback(
       (numberOfPages, filePath, size) => {
+        clearStallTimer();
         setLoading(false);
+        setDownloadPercent(null);
         if (size?.width && size?.height) {
           const ratio = size.width / size.height;
           if (Number.isFinite(ratio) && ratio > 0) {
@@ -211,13 +303,15 @@ const CalendarItem = memo(
         }
         reveal();
       },
-      [reveal],
+      [clearStallTimer, reveal],
     );
 
     const handlePdfError = useCallback(
       (error) => {
         console.warn("PDF load failed:", error);
+        clearStallTimer();
         setLoading(false);
+        setDownloadPercent(null);
         if (activePdfUri) {
           setFailedPdfUri(activePdfUri);
         }
@@ -226,7 +320,7 @@ const CalendarItem = memo(
           scaleAnim.setValue(1);
         }
       },
-      [activePdfUri, activeImageUri, fadeAnim, scaleAnim],
+      [clearStallTimer, activePdfUri, activeImageUri, fadeAnim, scaleAnim],
     );
 
     const handleScaleChanged = useCallback(
@@ -269,7 +363,7 @@ const CalendarItem = memo(
       [maxWidth, maxHeight, aspectRatio],
     );
 
-    if (usePdf && pdfSource) {
+    if (usePdf) {
       // Mount only one live <Pdf> view at a time — libpdfium is not thread-safe
       // across concurrent PdfView instances inside a horizontal FlatList.
       if (!isActive) {
@@ -285,7 +379,7 @@ const CalendarItem = memo(
                 },
               ]}
             >
-              <ActivityIndicator size="small" color={COLORS.primary} />
+              <ActivityIndicator size="large" color={COLORS.primary} />
             </View>
           </View>
         );
@@ -307,40 +401,47 @@ const CalendarItem = memo(
             ]}
           >
             {loading && (
-              <View style={styles.loaderOverlay}>
-                <ActivityIndicator size="small" color={COLORS.primary} />
+              <View style={styles.loaderOverlay} testID="pdf-loader-overlay">
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                {downloadPercent !== null && (
+                  <Text style={styles.percentText} testID="pdf-load-percent">
+                    {downloadPercent}%
+                  </Text>
+                )}
                 <Text style={styles.loadingCaption}>Loading page...</Text>
               </View>
             )}
-            <Animated.View
-              style={{
-                width: pdfInnerWidth,
-                height: pdfInnerHeight,
-                opacity: fadeAnim,
-                borderRadius: LAYOUT.radius.sm,
-                overflow: "hidden",
-              }}
-            >
-              <Pdf
-                source={pdfSource}
-                page={1}
-                singlePage={false}
-                enableDoubleTapZoom={true}
-                trustAllCerts={false}
-                minScale={1}
-                maxScale={4}
-                scale={1}
-                fitPolicy={2}
-                enablePaging={false}
-                enableAntialiasing={true}
-                enableAnnotationRendering={false}
-                spacing={0}
-                style={pdfStyle}
-                onLoadComplete={handlePdfLoad}
-                onScaleChanged={handleScaleChanged}
-                onError={handlePdfError}
-              />
-            </Animated.View>
+            {pdfSource && (
+              <Animated.View
+                style={{
+                  width: pdfInnerWidth,
+                  height: pdfInnerHeight,
+                  opacity: fadeAnim,
+                  borderRadius: LAYOUT.radius.sm,
+                  overflow: "hidden",
+                }}
+              >
+                <Pdf
+                  source={pdfSource}
+                  page={1}
+                  singlePage={false}
+                  enableDoubleTapZoom={true}
+                  trustAllCerts={false}
+                  minScale={1}
+                  maxScale={4}
+                  scale={1}
+                  fitPolicy={2}
+                  enablePaging={false}
+                  enableAntialiasing={true}
+                  enableAnnotationRendering={false}
+                  spacing={0}
+                  style={pdfStyle}
+                  onLoadComplete={handlePdfLoad}
+                  onScaleChanged={handleScaleChanged}
+                  onError={handlePdfError}
+                />
+              </Animated.View>
+            )}
             <View pointerEvents="none" style={styles.pdfBorderOverlay} />
           </View>
         </View>
@@ -361,6 +462,16 @@ const CalendarItem = memo(
             <Text style={styles.errorSub}>
               Check your internet connection and try again.
             </Text>
+            {(activePdfUri || activeImageUri) && (
+              <View style={styles.retryWrapper} testID="retry-page-button">
+                <AppButton
+                  title="Retry"
+                  variant="primary"
+                  onPress={handleRetry}
+                  style={styles.retryButton}
+                />
+              </View>
+            )}
           </View>
         </View>
       );
@@ -388,7 +499,7 @@ const CalendarItem = memo(
           >
             {loading && (
               <View style={styles.loaderOverlay}>
-                <ActivityIndicator size="small" color={COLORS.primary} />
+                <ActivityIndicator size="large" color={COLORS.primary} />
                 <Text style={styles.loadingCaption}>Loading page...</Text>
               </View>
             )}
@@ -451,10 +562,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: COLORS.surfaceAlt,
   },
+  percentText: {
+    ...TYPOGRAPHY.h2,
+    color: COLORS.primary,
+    marginTop: 12,
+    fontVariant: ["tabular-nums"],
+  },
   loadingCaption: {
     ...TYPOGRAPHY.caption,
     color: COLORS.textTertiary,
-    marginTop: 8,
+    marginTop: 6,
   },
   image: {
     width: "100%",
@@ -472,6 +589,14 @@ const styles = StyleSheet.create({
   errorSub: {
     ...TYPOGRAPHY.bodySecondary,
     textAlign: "center",
+  },
+  retryWrapper: {
+    marginTop: LAYOUT.spacing.l,
+    minWidth: 140,
+  },
+  retryButton: {
+    flex: 0,
+    paddingHorizontal: LAYOUT.spacing.xl,
   },
 });
 
