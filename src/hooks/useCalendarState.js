@@ -3,6 +3,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import CalendarManifestService from "../services/CalendarManifestService";
 
+/** @typedef {import("../types/calendar").CalendarResolutionStatus} CalendarResolutionStatus */
+/** @typedef {CalendarResolutionStatus | "manual"} CalendarStateStatus */
+
 /**
  * @typedef {{manual?: boolean}} YearSelectionOptions
  */
@@ -35,7 +38,7 @@ export function useCalendarState() {
     initialCalendar.resolved.selectedYear,
   );
   const [calendarStatus, setCalendarStatus] = useState(
-    initialCalendar.resolved.status,
+    /** @type {CalendarStateStatus} */ (initialCalendar.resolved.status),
   );
   const [systemYear, setSystemYear] = useState(initialCalendar.systemYear);
   const [currentMonthIndex, setCurrentMonthIndex] = useState(

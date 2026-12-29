@@ -4,12 +4,32 @@ import ReactNativeBlobUtil from "react-native-blob-util";
 import SHA1 from "crypto-js/sha1";
 import CalendarManifestService from "./CalendarManifestService";
 
+/** @typedef {import("../types/calendar").CalendarManifest} CalendarManifest */
+/** @typedef {import("../types/calendar").CalendarMonthEntry} CalendarMonthEntry */
+
 const PDF_CACHE_DIR = `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/pdf_cache`;
 const PREFETCH_CONCURRENCY = 2;
 
 /** @type {Set<string>} */
 const inFlightUrls = new Set();
 let cacheDirReady = false;
+
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
+const isRecord = (value) =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * @param {unknown} media
+ * @returns {string | null}
+ */
+const getHttpsMediaUri = (media) => {
+  if (!isRecord(media)) return null;
+  const uri = media.uri;
+  return typeof uri === "string" && uri.startsWith("https://") ? uri : null;
+};
 
 /**
  * Ensure persistent DocumentDir/pdf_cache exists (never evicted by Android low-storage cleanup).
@@ -131,7 +151,7 @@ async function prefetchWithConcurrency(urls, concurrency = PREFETCH_CONCURRENCY)
 
 /**
  * Collect priority PDF URLs around a month index (current front+back, then next/prev).
- * @param {any[]} months
+ * @param {CalendarMonthEntry[]} months
  * @param {number} activeIndex
  * @returns {string[]}
  */
@@ -149,8 +169,10 @@ export function collectPriorityPdfUrls(months, activeIndex) {
   const urls = [];
   for (const idx of orderedIndices) {
     const entry = months[idx];
-    if (entry?.frontPdf?.uri) urls.push(entry.frontPdf.uri);
-    if (entry?.backPdf?.uri) urls.push(entry.backPdf.uri);
+    const frontPdfUri = getHttpsMediaUri(entry.frontPdf);
+    const backPdfUri = getHttpsMediaUri(entry.backPdf);
+    if (frontPdfUri) urls.push(frontPdfUri);
+    if (backPdfUri) urls.push(backPdfUri);
   }
 
   return [...new Set(urls)];
@@ -158,7 +180,7 @@ export function collectPriorityPdfUrls(months, activeIndex) {
 
 /**
  * Silently warm the persistent PDF cache for the current month and its neighbors.
- * @param {any[]} months
+ * @param {CalendarMonthEntry[]} months
  * @param {number} activeIndex
  * @returns {Promise<void>}
  */
@@ -174,7 +196,7 @@ export async function prefetchNeighbors(months, activeIndex) {
 
 /**
  * Remove cached PDF files whose URLs are no longer referenced by any year in the manifest.
- * @param {any} manifest
+ * @param {CalendarManifest} manifest
  * @returns {Promise<number>}
  */
 export async function pruneStalePdfs(manifest) {
@@ -186,12 +208,10 @@ export async function pruneStalePdfs(manifest) {
     for (const months of Object.values(manifest.years)) {
       if (!Array.isArray(months)) continue;
       for (const entry of months) {
-        if (entry?.frontPdf?.uri) {
-          activeFiles.add(`${SHA1(entry.frontPdf.uri)}.pdf`);
-        }
-        if (entry?.backPdf?.uri) {
-          activeFiles.add(`${SHA1(entry.backPdf.uri)}.pdf`);
-        }
+        const frontPdfUri = getHttpsMediaUri(entry.frontPdf);
+        const backPdfUri = getHttpsMediaUri(entry.backPdf);
+        if (frontPdfUri) activeFiles.add(`${SHA1(frontPdfUri)}.pdf`);
+        if (backPdfUri) activeFiles.add(`${SHA1(backPdfUri)}.pdf`);
       }
     }
 
