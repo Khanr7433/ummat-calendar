@@ -13,7 +13,8 @@ SplashScreen.preventAutoHideAsync({
   duration: 50,
 });
 
-const SPLASH_DURATION_MS = 5000;
+const SPLASH_MIN_MS = 1000;
+const SPLASH_MAX_MS = 5000;
 
 export default function CustomSplashScreen({ onFinish }) {
   const { isVeryShort } = useScreenDimensions();
@@ -52,10 +53,17 @@ export default function CustomSplashScreen({ onFinish }) {
           }),
         ]).start();
 
-        // Warm active + adjacent PDF caches silently while the 5s splash is shown
-        void prefetchPriorityPdfs();
-
-        await new Promise((resolve) => setTimeout(resolve, SPLASH_DURATION_MS));
+        // Keep at least a 1s brand beat; wait for PDF prefetch up to 5s max
+        const minBeat = new Promise((resolve) =>
+          setTimeout(resolve, SPLASH_MIN_MS),
+        );
+        const maxCap = new Promise((resolve) =>
+          setTimeout(resolve, SPLASH_MAX_MS),
+        );
+        await Promise.all([
+          minBeat,
+          Promise.race([prefetchPriorityPdfs(), maxCap]),
+        ]);
       } catch (e) {
         console.warn(e);
       } finally {
