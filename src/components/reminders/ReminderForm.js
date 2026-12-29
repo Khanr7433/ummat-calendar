@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   Text,
@@ -55,6 +55,10 @@ export default function ReminderForm({
   const [titleError, setTitleError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const soundSelectorRef = React.useRef(null);
+  const minPickerDate = useMemo(
+    () => (initialData ? undefined : new Date()),
+    [initialData],
+  );
 
   const handleInteraction = () => {
     if (soundSelectorRef.current) {
@@ -148,7 +152,7 @@ export default function ReminderForm({
             display="default"
             themeVariant="light"
             onChange={onChangeDate}
-            minimumDate={new Date()}
+            minimumDate={minPickerDate}
           />
         )}
 
