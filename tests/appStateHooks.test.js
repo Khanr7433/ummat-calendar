@@ -115,20 +115,29 @@ describe("app state hooks", () => {
     expect(mountedHook.result.calendarStatus).toBe("current");
   });
 
-  test("hides previous years when current or next year is available", () => {
+  test("shows at most previous, current, and next year in selector", () => {
     const previousYear = currentYear - 1;
     const nextYear = currentYear + 1;
     jest
       .spyOn(CalendarManifestService, "getBundledManifest")
-      .mockReturnValue(createManifest([previousYear, currentYear, nextYear]));
+      .mockReturnValue(
+        createManifest([
+          currentYear - 2,
+          previousYear,
+          currentYear,
+          nextYear,
+          currentYear + 2,
+        ]),
+      );
 
     mountedHook = mountHook(useCalendarState);
     expect(mountedHook.result.availableYears).toEqual([
+      String(previousYear),
       String(currentYear),
       String(nextYear),
     ]);
 
-    // When only previousYear exists, keep it as a safe fallback
+    // When only previousYear exists, keep it visible
     act(() => {
       mountedHook.result.applyManifest(createManifest([previousYear]));
     });

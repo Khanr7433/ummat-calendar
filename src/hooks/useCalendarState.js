@@ -48,11 +48,12 @@ export function useCalendarState() {
     const allYears = Object.keys(calendarManifest.years).sort(
       (a, b) => Number(a) - Number(b),
     );
-    const currentAndFuture = allYears.filter((y) => Number(y) >= systemYear);
-    if (currentAndFuture.length > 0) {
-      return currentAndFuture;
-    }
-    return allYears.filter((y) => Number(y) === systemYear - 1);
+    const minYear = systemYear - 1;
+    const maxYear = systemYear + 1;
+    return allYears.filter((y) => {
+      const n = Number(y);
+      return n >= minYear && n <= maxYear;
+    });
   }, [calendarManifest, systemYear]);
   const activeCalendarData = selectedYear
     ? calendarManifest.years[selectedYear] || []
