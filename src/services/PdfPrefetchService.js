@@ -173,7 +173,47 @@ export async function prefetchNeighbors(months, activeIndex) {
 }
 
 /**
- * Warm the persistent PDF disk cache while the 5s splash screen is visible.
+ * Remove cached PDF files whose URLs are no longer referenced by any year in the manifest.
+ * @param {any} manifest
+ * @returns {Promise<number>}
+ */
+export async function pruneStalePdfs(manifest) {
+  if (!manifest?.years || typeof manifest.years !== "object") return 0;
+  try {
+    await ensureCacheDir();
+    /** @type {Set<string>} */
+    const activeFiles = new Set();
+    for (const months of Object.values(manifest.years)) {
+      if (!Array.isArray(months)) continue;
+      for (const entry of months) {
+        if (entry?.frontPdf?.uri) {
+          activeFiles.add(`${SHA1(entry.frontPdf.uri)}.pdf`);
+        }
+        if (entry?.backPdf?.uri) {
+          activeFiles.add(`${SHA1(entry.backPdf.uri)}.pdf`);
+        }
+      }
+    }
+
+    const files = await ReactNativeBlobUtil.fs.ls(PDF_CACHE_DIR);
+    let removed = 0;
+    for (const file of files) {
+      if (file.endsWith(".pdf") && !activeFiles.has(file)) {
+        await ReactNativeBlobUtil.fs
+          .unlink(`${PDF_CACHE_DIR}/${file}`)
+          .catch(() => {});
+        removed += 1;
+      }
+    }
+    return removed;
+  } catch (error) {
+    if (__DEV__) console.warn("PDF cache pruning failed:", error);
+    return 0;
+  }
+}
+
+/**
+ * Warm the persistent PDF disk cache while the splash screen is visible.
  * Downloads current month Front + Back concurrently first, then neighbors.
  * @returns {Promise<void>}
  */

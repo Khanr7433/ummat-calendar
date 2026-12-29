@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import CalendarManifestService from "../services/CalendarManifestService";
+import { pruneStalePdfs } from "../services/PdfPrefetchService";
 import DateService from "../services/DateService";
 import WidgetSyncService from "../services/WidgetSyncService";
 
@@ -36,6 +37,7 @@ export function useAppStartup({
     const remoteManifest = await CalendarManifestService.fetchRemoteManifest();
     if (remoteManifest) {
       applyManifest(remoteManifest);
+      void pruneStalePdfs(remoteManifest);
     }
   }, [applyManifest]);
 
