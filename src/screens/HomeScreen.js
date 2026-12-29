@@ -19,7 +19,10 @@ import BottomNav from "../components/BottomNav";
 import SettingsModal from "../components/SettingsModal";
 import RemindersModal from "../components/RemindersModal";
 import EmptyState from "../components/ui/EmptyState";
-import { prefetchNeighbors } from "../services/PdfPrefetchService";
+import {
+  prefetchNeighbors,
+  setActiveDownloadUrl,
+} from "../services/PdfPrefetchService";
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -105,12 +108,21 @@ export default function HomeScreen() {
     setShowBack(false);
   }, [selectedYear, setShowBack]);
 
-  // Silently warm persistent PDF cache for adjacent months while browsing
+  // Silently warm persistent PDF cache for adjacent months after active PDF settles
   useEffect(() => {
-    if (calendarData.length > 0) {
+    if (calendarData.length === 0) return;
+    const entry = calendarData[currentMonthIndex];
+    const activePdfUri = showBack
+      ? entry?.backPdf?.uri || null
+      : entry?.frontPdf?.uri || null;
+    setActiveDownloadUrl(activePdfUri);
+
+    const timer = setTimeout(() => {
       void prefetchNeighbors(calendarData, currentMonthIndex);
-    }
-  }, [calendarData, currentMonthIndex]);
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [calendarData, currentMonthIndex, showBack]);
 
   const renderItem = useCallback(
     ({ item, index }) => (
