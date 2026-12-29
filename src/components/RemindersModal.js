@@ -39,7 +39,7 @@ export default function RemindersModal({ visible, onClose }) {
     contentFade.setValue(0);
     Animated.timing(contentFade, {
       toValue: 1,
-      duration: LAYOUT.motion.fast,
+      duration: LAYOUT.motion.fastDurationMs,
       useNativeDriver: true,
     }).start();
   }, [showAddForm, contentFade]);

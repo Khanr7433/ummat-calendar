@@ -117,7 +117,7 @@ const CalendarItem = memo(
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: LAYOUT.motion.normal,
+          duration: LAYOUT.motion.normalDurationMs,
           useNativeDriver: true,
         }),
         Animated.spring(scaleAnim, {

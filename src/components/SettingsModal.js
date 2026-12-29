@@ -28,12 +28,12 @@ export default function SettingsModal({ visible, onClose }) {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: LAYOUT.motion.fast,
+        duration: LAYOUT.motion.fastDurationMs,
         useNativeDriver: true,
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
-        duration: LAYOUT.motion.normal,
+        duration: LAYOUT.motion.normalDurationMs,
         useNativeDriver: true,
       }),
     ]).start();

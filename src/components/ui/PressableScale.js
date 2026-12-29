@@ -7,7 +7,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export default function PressableScale({
   children,
   style,
-  scaleTo = LAYOUT.motion.pressScale,
+  scaleTo = LAYOUT.motion.pressedScale,
   onPressIn,
   onPressOut,
   disabled = false,

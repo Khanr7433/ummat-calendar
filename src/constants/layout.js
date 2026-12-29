@@ -44,11 +44,11 @@ export const LAYOUT = {
     chip: 32,
   },
   motion: {
-    fast: 140,
-    normal: 220,
+    fastDurationMs: 140,
+    normalDurationMs: 220,
     springTension: 280,
     springFriction: 22,
-    pressScale: 0.97,
+    pressedScale: 0.97,
   },
   calendarItem: {
     reducedImageHeightPercentage: "75%",

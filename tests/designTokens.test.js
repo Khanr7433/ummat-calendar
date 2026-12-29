@@ -1,4 +1,5 @@
 import { COLORS } from "../src/constants/colors";
+import { LAYOUT } from "../src/constants/layout";
 import { TOPOGRAPHY } from "../src/constants/typography";
 
 const relativeLuminance = (hexColor) => {
@@ -51,5 +52,15 @@ describe("semantic design tokens", () => {
         caption: expect.any(Object),
       }),
     );
+  });
+
+  test("motion tokens name durations and pressed scale without changing values", () => {
+    expect(LAYOUT.motion).toEqual({
+      fastDurationMs: 140,
+      normalDurationMs: 220,
+      springTension: 280,
+      springFriction: 22,
+      pressedScale: 0.97,
+    });
   });
 });

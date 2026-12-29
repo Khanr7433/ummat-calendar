@@ -88,7 +88,7 @@ const MonthSelectorModal = ({
       Animated.parallel([
         Animated.timing(backdropOpacity, {
           toValue: 1,
-          duration: LAYOUT.motion.fast,
+          duration: LAYOUT.motion.fastDurationMs,
           useNativeDriver: true,
         }),
         Animated.spring(sheetTranslateY, {

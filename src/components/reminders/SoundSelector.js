@@ -57,7 +57,7 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
       expandAnim.setValue(0);
       Animated.timing(expandAnim, {
         toValue: 1,
-        duration: LAYOUT.motion.fast,
+        duration: LAYOUT.motion.fastDurationMs,
         useNativeDriver: true,
       }).start();
     }
