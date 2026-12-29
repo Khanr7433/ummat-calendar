@@ -39,7 +39,7 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
         activePlayer.pause();
         activePlayer.remove();
       } catch (err) {
-        console.log("Error releasing sound", err);
+        if (__DEV__) console.log("Error releasing sound", err);
       }
     }
   };
@@ -77,7 +77,7 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
       playerRef.current = newPlayer;
       newPlayer.play();
     } catch (error) {
-      console.log("Error playing sound", error);
+      if (__DEV__) console.log("Error playing sound", error);
     }
   };
 
@@ -148,6 +148,9 @@ const SoundSelector = forwardRef(({ selectedSoundId, onSelect }, ref) => {
                   ]}
                   onPress={() => handlePreview(soundItem.id)}
                   activeOpacity={0.7}
+                  accessibilityRole="radio"
+                  accessibilityLabel={soundItem.label}
+                  accessibilityState={{ selected: isSelected }}
                 >
                   <View
                     style={[

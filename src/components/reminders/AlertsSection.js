@@ -60,6 +60,7 @@ export default function AlertsSection({
             }}
             keyboardType="number-pad"
             maxLength={3}
+            accessibilityLabel="Custom days before reminder"
             style={styles.daysInput}
             containerStyle={{ marginBottom: 0 }}
           />
