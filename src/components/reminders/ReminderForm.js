@@ -52,6 +52,8 @@ export default function ReminderForm({
 
   const [showPicker, setShowPicker] = useState(false);
   const [mode, setMode] = useState("date");
+  const [titleError, setTitleError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const soundSelectorRef = React.useRef(null);
 
   const handleInteraction = () => {
@@ -60,18 +62,29 @@ export default function ReminderForm({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (isSaving) return;
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter a title");
+      setTitleError("Please enter a title");
       return;
     }
-    onSave(getFormData());
+    setTitleError("");
+    setIsSaving(true);
+    try {
+      await onSave(getFormData());
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const onChangeDate = (event, selectedDate) => {
-    const currentDate = selectedDate || date;
     setShowPicker(Platform.OS === "ios");
-    setDate(currentDate);
+    if (event?.type === "dismissed") {
+      return;
+    }
+    if (selectedDate) {
+      setDate(selectedDate);
+    }
     handleInteraction();
   };
 
@@ -83,12 +96,13 @@ export default function ReminderForm({
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
       style={styles.formContainer}
     >
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
         onScrollBeginDrag={handleInteraction}
         nestedScrollEnabled={true}
       >
@@ -96,10 +110,16 @@ export default function ReminderForm({
           <AppInput
             label="Title"
             value={title}
-            onChangeText={setTitle}
+            onChangeText={(text) => {
+              setTitle(text);
+              if (titleError && text.trim()) setTitleError("");
+            }}
             placeholder="e.g. Read Surah Yaseen"
             onFocus={handleInteraction}
           />
+          {titleError ? (
+            <Text style={styles.inlineError}>{titleError}</Text>
+          ) : null}
 
           <AppInput
             label="Notes (optional)"
@@ -163,12 +183,19 @@ export default function ReminderForm({
       </ScrollView>
 
       <View style={styles.formActions}>
-        <AppButton title="Cancel" onPress={onCancel} variant="secondary" />
+        <AppButton title="Cancel" onPress={onCancel} variant="secondary" disabled={isSaving} />
         <View style={{ width: LAYOUT.spacing.s }} />
         <AppButton
-          title={initialData ? "Save Changes" : "Set Reminder"}
+          title={
+            isSaving
+              ? "Saving..."
+              : initialData
+                ? "Save Changes"
+                : "Set Reminder"
+          }
           onPress={handleSave}
           variant="primary"
+          disabled={isSaving}
         />
       </View>
     </KeyboardAvoidingView>
@@ -194,6 +221,13 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.sectionHeader,
     marginTop: LAYOUT.spacing.m,
     marginBottom: 6,
+    marginLeft: 2,
+  },
+  inlineError: {
+    ...TYPOGRAPHY.caption,
+    color: COLORS.danger,
+    marginTop: -6,
+    marginBottom: 8,
     marginLeft: 2,
   },
   formActions: {
