@@ -38,6 +38,7 @@ export default function HomeScreen() {
     setSelectedYear,
     setCurrentMonthIndex,
     setIsScrollEnabled,
+    setShowBack,
     setMonthIndex,
   } = useCalendar();
   const {
@@ -98,6 +99,11 @@ export default function HomeScreen() {
       });
     }
   }, [width, calendarData.length]);
+
+  // Always start on the Front side when switching calendar years
+  useEffect(() => {
+    setShowBack(false);
+  }, [selectedYear, setShowBack]);
 
   // Silently warm persistent PDF cache for adjacent months while browsing
   useEffect(() => {

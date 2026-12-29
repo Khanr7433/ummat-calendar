@@ -76,6 +76,7 @@ export const AppProvider = ({ children }) => {
       setSelectedYear,
       setIsScrollEnabled,
       setCurrentMonthIndex,
+      setShowBack,
       toggleFlip,
       setMonthIndex,
       headerDate,
