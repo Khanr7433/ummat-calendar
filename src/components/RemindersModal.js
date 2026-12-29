@@ -4,7 +4,6 @@ import {
   Text,
   FlatList,
   Alert,
-  BackHandler,
   StyleSheet,
   Animated,
 } from "react-native";
@@ -44,27 +43,6 @@ export default function RemindersModal({ visible, onClose }) {
       useNativeDriver: true,
     }).start();
   }, [showAddForm, contentFade]);
-
-  useEffect(() => {
-    const backAction = () => {
-      if (visible) {
-        if (showAddForm) {
-          handleCloseForm();
-          return true;
-        }
-        onClose();
-        return true;
-      }
-      return false;
-    };
-
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      backAction,
-    );
-
-    return () => backHandler.remove();
-  }, [visible, showAddForm]);
 
   const loadReminders = async () => {
     const data = await ReminderService.getReminders();
