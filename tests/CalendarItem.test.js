@@ -41,6 +41,14 @@ const mockUnsubscribePdfProgress = jest.fn();
 const mockCancelPdfDownload = jest.fn();
 
 jest.mock("../src/services/PdfPrefetchService", () => ({
+  computeProgressPercent: (received, total) => {
+    const rec = Number(received);
+    const tot = Number(total);
+    if (!Number.isFinite(rec) || !Number.isFinite(tot) || tot <= 0 || rec < 0) {
+      return null;
+    }
+    return Math.min(100, Math.max(0, Math.round((rec / tot) * 100)));
+  },
   getLocalPdfUri: (...args) => mockGetLocalPdfUri(...args),
   downloadPdfWithProgress: (...args) => mockDownloadPdfWithProgress(...args),
   unsubscribePdfProgress: (...args) => mockUnsubscribePdfProgress(...args),

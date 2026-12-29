@@ -17,6 +17,7 @@ import { TYPOGRAPHY } from "../constants/typography";
 import { LAYOUT } from "../constants/layout";
 import AppButton from "./ui/AppButton";
 import {
+  computeProgressPercent,
   getLocalPdfUri,
   downloadPdfWithProgress,
   unsubscribePdfProgress,
@@ -228,6 +229,7 @@ const CalendarItem = memo(
     useEffect(() => {
       if (usePdf || !activeImageUri) return;
       setLoading(true);
+      setDownloadPercent(null);
       setIsScrollEnabled(true);
       fadeAnim.setValue(0);
       scaleAnim.setValue(0.985);
@@ -261,9 +263,17 @@ const CalendarItem = memo(
       setRetryToken((prev) => prev + 1);
     }, [activePdfUri, fadeAnim, scaleAnim]);
 
+    const handleImageProgress = useCallback((e) => {
+      const pct = computeProgressPercent(e?.loaded, e?.total);
+      if (pct !== null) {
+        setDownloadPercent((prev) => (prev === pct ? prev : pct));
+      }
+    }, []);
+
     const handleImageLoad = useCallback(
       (e) => {
         setLoading(false);
+        setDownloadPercent(null);
         const { width: imgW, height: imgH } = e.source || {};
         if (imgW && imgH) {
           setAspectRatio(imgW / imgH);
@@ -275,10 +285,12 @@ const CalendarItem = memo(
 
     const handleImageLoadEnd = useCallback(() => {
       setLoading(false);
+      setDownloadPercent(null);
     }, []);
 
     const handleImageError = useCallback(() => {
       setLoading(false);
+      setDownloadPercent(null);
       if (activeImageUri) {
         setFailedImageUri(activeImageUri);
       }
@@ -401,7 +413,16 @@ const CalendarItem = memo(
             ]}
           >
             {loading && (
-              <View style={styles.loaderOverlay} testID="pdf-loader-overlay">
+              <View
+                style={[
+                  styles.loaderOverlay,
+                  {
+                    width: pdfCardDimensions.width,
+                    height: pdfCardDimensions.height,
+                  },
+                ]}
+                testID="pdf-loader-overlay"
+              >
                 <ActivityIndicator size="large" color={COLORS.primary} />
                 {downloadPercent !== null && (
                   <Text style={styles.percentText} testID="pdf-load-percent">
@@ -442,7 +463,16 @@ const CalendarItem = memo(
                 />
               </Animated.View>
             )}
-            <View pointerEvents="none" style={styles.pdfBorderOverlay} />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.pdfBorderOverlay,
+                {
+                  width: pdfCardDimensions.width,
+                  height: pdfCardDimensions.height,
+                },
+              ]}
+            />
           </View>
         </View>
       );
@@ -498,8 +528,22 @@ const CalendarItem = memo(
             ]}
           >
             {loading && (
-              <View style={styles.loaderOverlay}>
+              <View
+                style={[
+                  styles.loaderOverlay,
+                  {
+                    width: finalDimensions.width,
+                    height: finalDimensions.height,
+                  },
+                ]}
+                testID="image-loader-overlay"
+              >
                 <ActivityIndicator size="large" color={COLORS.primary} />
+                {downloadPercent !== null && (
+                  <Text style={styles.percentText} testID="image-load-percent">
+                    {downloadPercent}%
+                  </Text>
+                )}
                 <Text style={styles.loadingCaption}>Loading page...</Text>
               </View>
             )}
@@ -517,6 +561,7 @@ const CalendarItem = memo(
                 contentFit="contain"
                 quality={100}
                 cachePolicy="disk"
+                onProgress={handleImageProgress}
                 onLoad={handleImageLoad}
                 onLoadEnd={handleImageLoadEnd}
                 onError={handleImageError}
@@ -544,14 +589,24 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   pdfBorderOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderRadius: LAYOUT.radius.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
     zIndex: 6,
   },
   loaderOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: "100%",
+    height: "100%",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.surfaceAlt,
