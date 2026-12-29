@@ -6,7 +6,8 @@ import {
   FlatList,
   StyleSheet,
   Animated,
-  Pressable,
+  PanResponder,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { TYPOGRAPHY } from "../constants/typography";
@@ -29,6 +30,45 @@ const MonthSelectorModal = ({
   const numColumns = isTablet ? 4 : 3;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(280)).current;
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        gestureState.dy > 6 && gestureState.dy > Math.abs(gestureState.dx),
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 0) {
+          sheetTranslateY.setValue(gestureState.dy);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dy > 60 || gestureState.vy > 0.8) {
+          Animated.parallel([
+            Animated.timing(backdropOpacity, {
+              toValue: 0,
+              duration: LAYOUT.motion.fast,
+              useNativeDriver: true,
+            }),
+            Animated.timing(sheetTranslateY, {
+              toValue: 320,
+              duration: LAYOUT.motion.fast,
+              useNativeDriver: true,
+            }),
+          ]).start(() => onCloseRef.current());
+        } else {
+          Animated.spring(sheetTranslateY, {
+            toValue: 0,
+            tension: 240,
+            friction: 26,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    }),
+  ).current;
 
   useEffect(() => {
     if (visible) {
@@ -59,10 +99,16 @@ const MonthSelectorModal = ({
     >
       <View style={styles.overlay}>
         <Animated.View
+          pointerEvents="none"
           style={[styles.backdrop, { opacity: backdropOpacity }]}
+        />
+        <TouchableWithoutFeedback
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close month selector"
         >
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        </Animated.View>
+          <View style={styles.backdropTouchArea} />
+        </TouchableWithoutFeedback>
 
         <Animated.View
           style={[
@@ -75,24 +121,26 @@ const MonthSelectorModal = ({
             { transform: [{ translateY: sheetTranslateY }] },
           ]}
         >
-          <View style={styles.handle} />
+          <View {...panResponder.panHandlers}>
+            <View style={styles.handle} />
 
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.title}>Jump to Month</Text>
-              <Text style={styles.subtitle}>
-                {selectedYear ? `${selectedYear} calendar` : "Select a month"}
-              </Text>
+            <View style={styles.header}>
+              <View>
+                <Text style={styles.title}>Jump to Month</Text>
+                <Text style={styles.subtitle}>
+                  {selectedYear ? `${selectedYear} calendar` : "Select a month"}
+                </Text>
+              </View>
+              <PressableScale
+                style={styles.closeButton}
+                onPress={onClose}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Close month selector"
+              >
+                <Ionicons name="close" size={18} color={COLORS.textSecondary} />
+              </PressableScale>
             </View>
-            <PressableScale
-              style={styles.closeButton}
-              onPress={onClose}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Close month selector"
-            >
-              <Ionicons name="close" size={18} color={COLORS.textSecondary} />
-            </PressableScale>
           </View>
 
           {availableYears.length > 1 && onSelectYear && (
@@ -173,6 +221,10 @@ const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(17, 24, 39, 0.35)",
+  },
+  backdropTouchArea: {
+    flex: 1,
+    width: "100%",
   },
   sheet: {
     width: "100%",
