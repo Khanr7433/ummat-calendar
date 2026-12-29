@@ -63,7 +63,7 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
         isTablet && { maxWidth: contentMaxWidth, alignSelf: "center", width: "100%" },
       ]}
     >
-      <View style={styles.brandRow}>
+      <View style={styles.brandCard}>
         <View style={styles.logoBox}>
           <Image
             source={require("../../assets/icon.png")}
@@ -71,11 +71,13 @@ export default function MenuView({ onAboutPress, onPrivacyPress }) {
             resizeMode="contain"
           />
         </View>
-        <View style={styles.brandMeta}>
-          <Text style={styles.appName}>Ummat Calendar</Text>
-          <Text style={styles.brandSub}>
-            Madrasa Baitul Uloom · v{version}
-          </Text>
+        <Text style={styles.appName}>Ummat Calendar</Text>
+        <View style={styles.brandDivider} />
+        <Text style={styles.brandOrg}>
+          MADRASA BAITUL ULOOM · KONDHWA, PUNE
+        </Text>
+        <View style={styles.versionBadge}>
+          <Text style={styles.versionText}>v{version}</Text>
         </View>
       </View>
 
@@ -164,42 +166,65 @@ const styles = StyleSheet.create({
     paddingTop: LAYOUT.spacing.m,
     paddingBottom: LAYOUT.spacing.xxl,
   },
-  brandRow: {
-    flexDirection: "row",
+  brandCard: {
+    width: "100%",
     alignItems: "center",
     backgroundColor: COLORS.surface,
     borderRadius: LAYOUT.radius.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: LAYOUT.spacing.m,
-    gap: 16,
+    paddingVertical: LAYOUT.spacing.xl,
+    paddingHorizontal: LAYOUT.spacing.m,
     marginBottom: LAYOUT.spacing.l,
   },
   logoBox: {
-    width: 76,
-    height: 76,
-    borderRadius: LAYOUT.radius.md,
+    width: 88,
+    height: 88,
+    borderRadius: LAYOUT.radius.lg,
     backgroundColor: COLORS.surfaceAlt,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: LAYOUT.spacing.sm,
   },
   logo: {
-    width: 60,
-    height: 60,
-  },
-  brandMeta: {
-    flex: 1,
+    width: 70,
+    height: 70,
   },
   appName: {
     ...TYPOGRAPHY.h2,
     color: COLORS.textPrimary,
+    letterSpacing: -0.4,
+    textAlign: "center",
   },
-  brandSub: {
-    ...TYPOGRAPHY.bodySecondary,
+  brandDivider: {
+    width: 28,
+    height: 2,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.primary,
+    marginVertical: 10,
+  },
+  brandOrg: {
+    ...TYPOGRAPHY.sectionHeader,
+    fontSize: 11,
+    letterSpacing: 0.9,
     color: COLORS.textSecondary,
-    marginTop: 4,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  versionBadge: {
+    backgroundColor: COLORS.primaryBg,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    borderRadius: LAYOUT.radius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  versionText: {
+    ...TYPOGRAPHY.meta,
+    color: COLORS.primaryDark,
+    fontWeight: "600",
   },
   sectionTitle: {
     ...TYPOGRAPHY.sectionHeader,
