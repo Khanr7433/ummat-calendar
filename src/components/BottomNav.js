@@ -27,6 +27,13 @@ const BottomNav = () => {
           accessibilityRole="button"
           accessibilityLabel="Open Reminders"
         >
+          <View
+            testID="bottom-nav-accent"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={styles.accentMarker}
+          />
           <View style={styles.iconPill}>
             <Ionicons
               name="notifications-outline"
@@ -46,6 +53,13 @@ const BottomNav = () => {
           accessibilityRole="button"
           accessibilityLabel="Open Settings"
         >
+          <View
+            testID="bottom-nav-accent"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            style={styles.accentMarker}
+          />
           <View style={styles.iconPill}>
             <Ionicons
               name="settings-outline"
@@ -81,10 +95,19 @@ const styles = StyleSheet.create({
   navItem: {
     flex: 1,
     height: "100%",
+    position: "relative",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
+  },
+  accentMarker: {
+    position: "absolute",
+    top: 4,
+    width: 18,
+    height: 2,
+    borderRadius: LAYOUT.radius.pill,
+    backgroundColor: COLORS.primaryLight,
   },
   iconPill: {
     width: 28,
