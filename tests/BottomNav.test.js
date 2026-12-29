@@ -27,7 +27,7 @@ import BottomNav from "../src/components/BottomNav";
 import { useUIModals } from "../src/context/AppContext";
 import { useScreenDimensions } from "../src/hooks/useScreenDimensions";
 
-describe("BottomNav decorative accent", () => {
+describe("BottomNav actions", () => {
   let renderer;
   let openReminders;
   let openSettings;
@@ -48,7 +48,7 @@ describe("BottomNav decorative accent", () => {
     jest.clearAllMocks();
   });
 
-  test("shows the same decorative accent on both accessible modal actions", () => {
+  test("renders accessible modal actions without decorative accent markers", () => {
     act(() => {
       renderer = create(React.createElement(BottomNav));
     });
@@ -57,13 +57,7 @@ describe("BottomNav decorative accent", () => {
       (node) =>
         node.type === View && node.props.testID === "bottom-nav-accent",
     );
-    expect(accents).toHaveLength(2);
-    expect(accents[0].props.style).toEqual(accents[1].props.style);
-    expect(accents[0].props).toMatchObject({
-      accessible: false,
-      accessibilityElementsHidden: true,
-      importantForAccessibility: "no",
-    });
+    expect(accents).toHaveLength(0);
 
     const actions = renderer.root.findAllByType("MockPressableScale");
     expect(actions.map((action) => action.props.accessibilityRole)).toEqual([
